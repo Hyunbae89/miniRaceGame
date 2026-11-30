@@ -30,6 +30,7 @@ export function record() {
       speed: r.speed,
       mult: r.mult,
       stun: r.stun,
+      ghost: r.ghost,
       veh: r.veh ? { ...r.veh } : null,
       item: r.item ? {
         k: r.item.k
@@ -54,8 +55,8 @@ export function record() {
       ev: r.ev,
       et: r.et
     })),
-    // 허들 쓰러짐 상태: 함정마다 칸별 0/1 문자열이고, 함정 사이는 | 로 구분
-    hd: G.traps.map(t => t.u ? t.u.map(u => u.down ? '1' : '0').join('') : '').join('|'),
+    // 허들 상태: 칸별 0/1, 빈 레인은 - 로 기록하고 함정 사이는 | 로 구분
+    hd: G.traps.map(t => t.u ? t.u.map(u => u ? u.down ? '1' : '0' : '-').join('') : '').join('|'),
     // 아이템전: 들어 올린 함정의 남은 시간
     ...(G.mode === 'item' ? { lt: G.traps.map(t => t.lifted || 0) } : {}),
     // 아이템 상자 상태(열림 0, 있음 1)
@@ -116,6 +117,7 @@ export function applyFrame(f) {
     const p = f.hd.split('|');
     G.traps.forEach((t, k) => {
       if (t.u) t.u.forEach((u, j) => {
+        if (!u) return;
         u.down = p[k][j] === '1';
         u.ft = u.down ? 1 : 0;
       });
