@@ -151,6 +151,8 @@ export function drawPodium() {
   // 바닥 띠
   G.ctx.fillStyle = '#3b2f3f';
   G.ctx.fillRect(0, 360, G.W, G.H - 360);
+  // 시상대 뒤 응원단(시상대보다 먼저 그려 대 뒤에 서 있게)
+  cheerCrowd();
   // 제목 '시상식'
   G.ctx.textAlign = 'center';
   G.ctx.fillStyle = '#fff';
@@ -349,6 +351,35 @@ export function drawPodium() {
   if (G.nthBub) bubble(G.nthBub.x, G.nthBub.y, G.nthBub.t);
   // 결과에서 고른 사람 강조(마지막에 그려 위에 보이게)
   podiumFocusMark();
+}
+// 응원단: 4명 이상일 때 시상대(1·2·3위)·꼴찌·N등 원함 대상이 아닌 사람들이 시상대 뒤 한 단 높은 자리에 작게(앞줄 0.62배, 뒷줄 0.52배) 늘어서 응원.
+// 처음 1.5초 동안 가까운 쪽 옆에서 걸어 들어옴. 이름표는 생략
+function cheerCrowd() {
+  if (G.n < 4) return;
+  const N = Math.min(G.wantN, G.n - 1),
+    skip = new Set([G.fin[0], G.fin[1], G.fin[2], G.fin[G.n - 1], G.want === 'nth' && N > 3 ? G.fin[N - 1] : null]),
+    list = G.fin.filter((r) => r && !skip.has(r));
+  if (!list.length) return;
+  // 자리: 꼴찌(왼쪽)와 N등(오른쪽) 사이에서 1위 바로 뒤(가운데 ±80)는 비우고 고르게. 10명이 넘으면 두 줄
+  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, gap = 80, segL = G.W / 2 - gap - x0, len = segL + (x1 - G.W / 2 - gap),
+    rows = list.length > 10 ? 2 : 1, per = Math.ceil(list.length / rows);
+  const at = (u) => (u * len < segL ? x0 + u * len : G.W / 2 + gap + u * len - segL);
+  const spots = list.map((r, k) => {
+    const row = Math.floor(k / per), j = k - row * per, m = Math.min(per, list.length - row * per);
+    return { r, row, x: at((j + (row ? .9 : .5)) / (m + (row ? .4 : 0))), k };
+  }).sort((a, b) => b.row - a.row);
+  for (const sp of spots) {
+    const sc = sp.row ? .52 : .62, y = sp.row ? 246 : 264,
+      a = Math.min(1, Math.max(0, (G.pt - sp.k * .06) / 1.5)),
+      from = sp.x < G.W / 2 ? -30 : G.W + 30,
+      x = lerp(from, sp.x, 1 - Math.pow(1 - a, 2));
+    G.ctx.save();
+    G.ctx.translate(x, y);
+    G.ctx.scale(sc, sc);
+    // 걸어오는 동안은 걷기, 도착하면 박자가 서로 다른 환호
+    drawPerson(0, 0, sp.r, a < 1 ? { run: true, ph: G.pt * 14 } : { cheer: true, ph: G.pt * 8 + sp.k * 1.7 });
+    G.ctx.restore();
+  }
 }
 // 취재 카메라: 시상식 2.4초부터 위쪽 빈 하늘(제목 양옆~아래)에 7대가 차례로 튀어나와, 저마다 다른 박자로 플래시를 터뜨림.
 // 위치·박자는 hsh·시간으로만 정해 경기 결과와 무관. 렌즈 위치는 G.podCams에 남겨 누르면 사진을 찍게 함(engine)
