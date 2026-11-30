@@ -42,6 +42,7 @@ export function setup() {
   G.traps = [];
   G.muds = [];
   G.springs = [];
+  G.specialTraps = [];
   G.heli.x = 0;
   G.camX = 0;
   G.clock = 0;
@@ -139,6 +140,20 @@ export function setup() {
     });
   }
   G.springs.sort((a, b) => a.x - b.x);
+  // 새 함정은 종류별 1개. 기존 장애물과 260 이상, 새 함정끼리 420 이상 띄움
+  if (G.obstacles !== false) {
+    const types = ['cones', 'balloons', 'drum', 'fan', 'slick', 'trash', 'conveyor'];
+    for (const type of types) {
+      for (let tries = 0; tries < 600; tries++) {
+        const x = R(850, TRACK - 500);
+        if (G.traps.some(t => Math.abs(x - t.x) < 260) || G.specialTraps.some(t => Math.abs(x - t.x) < 420) || G.springs.some(t => Math.abs(x - t.x) < 260) || G.muds.some(t => x >= t.x0 - 180 && x <= t.x1 + 180)) continue;
+        const lane = Math.floor(R(0, G.n));
+        G.specialTraps.push({ type, x, lane, width: type === 'balloons' ? 100 : type === 'fan' || type === 'slick' || type === 'conveyor' ? 76 : 36 });
+        break;
+      }
+    }
+  }
+  G.specialTraps.sort((a, b) => a.x - b.x);
   for (let i = 0; i < G.n; i++) {
     const s = G.lanes[i] ?? i,
       d = laneD(s);
@@ -184,6 +199,15 @@ export function setup() {
       trip: 0,
       trip0: 1.5,
       inMud: false,
+      trapHits: {},
+      coneT: 0,
+      balloonT: 0,
+      fanT: 0,
+      fanM: .72,
+      slickT: 0,
+      trashT: 0,
+      drumT: 0,
+      conveyorT: 0,
       bat: 100,
       heat: 0,
       boost: 0,
@@ -222,6 +246,13 @@ export function update(dt) {
     r.cool -= dt;
     r.inv -= dt;
     r.slow -= dt;
+    r.coneT = Math.max(0, r.coneT - dt);
+    r.balloonT = Math.max(0, r.balloonT - dt);
+    r.fanT = Math.max(0, r.fanT - dt);
+    r.slickT = Math.max(0, r.slickT - dt);
+    r.trashT = Math.max(0, r.trashT - dt);
+    r.drumT = Math.max(0, r.drumT - dt);
+    r.conveyorT = Math.max(0, r.conveyorT - dt);
     r.shield = Math.max(0, r.shield - dt);
     r.jumpBoots = Math.max(0, r.jumpBoots - dt);
     r.zap = Math.max(0, r.zap - dt);
@@ -280,6 +311,12 @@ export function update(dt) {
       if (r.age === 'c' && r.x > TRACK * .7) m *= .95;
       if (r.slow > 0) m *= .55;
       if (r.zap > 0) m *= .78;
+      if (r.coneT > 0) m *= .78;
+      if (r.balloonT > 0) m *= .65;
+      if (r.fanT > 0) m *= r.fanM;
+      if (r.slickT > 0) m *= r.boots > 0 || r.veh && r.veh.k === 'boots' ? .9 : .8;
+      if (r.trashT > 0) m *= .78;
+      if (r.drumT > 0) m *= 1.18;
       if (r.veh) m *= r.veh.m;
       const mud = r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && G.muds.some(z => r.x >= z.x0 && r.x <= z.x1);
       if (mud) {
@@ -292,6 +329,7 @@ export function update(dt) {
       r.speed += (r.base * m - r.speed) * Math.min(1, dt * (r.age === 'c' ? 6 : r.age === 'e' ? 2.5 : 4));
     }
     r.x += (r.speed + r.kx) * dt;
+    if (r.conveyorT > 0) r.x -= Math.max(250, r.speed + 50) * dt;
     r.kx *= Math.pow(.02, dt);
     if (r.x < -BACK) r.x = -BACK;
     if (r.pull) {
@@ -305,7 +343,8 @@ export function update(dt) {
     }
     // depth steering
     if (Math.random() < dt * .7) r.td = R(-8, G.GD - 4);
-    const st = Math.max(-60 * dt, Math.min(60 * dt, r.td - r.d));
+    const steer = r.slickT > 0 ? r.boots > 0 || r.veh && r.veh.k === 'boots' ? .9 : .8 : 1;
+    const st = Math.max(-60 * dt, Math.min(60 * dt, r.td - r.d)) * steer;
     r.d += st + r.vd * dt;
     r.vd *= Math.pow(.01, dt);
     for (const o of G.racers) {
@@ -329,6 +368,15 @@ export function update(dt) {
             }
             break;
           }
+        }
+        if (r.jt < 0) for (let k = 0; k < G.specialTraps.length; k++) {
+          const t = G.specialTraps[k], d = t.x - r.x;
+          if (r.trapHits[k] || d <= 0) continue;
+          if (d < 260) {
+            if (r.dd['s' + k] === undefined) r.dd['s' + k] = R(0, 1) < r.skill;
+            if (r.dd['s' + k] && d <= Math.max(40, r.speed) * .3) r.jt = 0;
+          }
+          break;
         }
       }
       if (r.jt >= 0) {
@@ -388,6 +436,23 @@ export function update(dt) {
             break;
           }
         }
+      }
+      // 특수 함정은 한 번만 발동. 점프화와 택시는 통과하고 제트팩은 선풍기만 영향을 받는다.
+      if (!r.jumpBoots && !(r.veh && r.veh.k === 'taxi')) for (let k = 0; k < G.specialTraps.length; k++) {
+        const t = G.specialTraps[k];
+        if (t.lifted > 0 || r.trapHits[k] || Math.abs(r.x - t.x) > t.width / 2 + 8) continue;
+        if (r.veh && r.veh.k === 'jet' && t.type !== 'fan') continue;
+        if (t.type === 'drum' && Math.abs(r.d - laneD(t.lane)) > 18) continue;
+        r.trapHits[k] = true;
+        if (r.h >= 14) continue;
+        if (t.type === 'cones') { r.coneT = Math.max(r.coneT, 1.2); say(r, '꼬깔꼬깔!'); }
+        if (t.type === 'balloons') { r.balloonT = Math.max(r.balloonT, 1.5); say(r, '철퍽!'); }
+        if (t.type === 'drum') { r.drumT = Math.max(r.drumT, 1); say(r, '둥둥!'); }
+        if (t.type === 'fan') { r.fanT = Math.max(r.fanT, 1); r.fanM = r.veh && r.veh.k === 'jet' ? .9 : r.age === 'r' ? .85 : .72; say(r, '맞바람!'); }
+        if (t.type === 'slick') { r.slickT = Math.max(r.slickT, .7); say(r, '미끌!'); }
+        if (t.type === 'trash') { r.trashT = Math.max(r.trashT, .5); G.fx.push({ x: r.x, d: r.d, t: 0, s: '으엑!', b: 1, ri: r.i }); }
+        if (t.type === 'conveyor') { r.conveyorT = Math.max(r.conveyorT, .5); say(r, '뒤로 밀려!'); }
+        break;
       }
     }
     if (!r.fin) {
@@ -456,7 +521,7 @@ export function update(dt) {
     for (const b of G.boxes) if (b.t > 0) b.t -= dt;
     for (const b of G.bananas) { b.g -= dt; b.life -= dt; }
     G.bananas = G.bananas.filter(b => b.life > 0);
-    for (const t of G.traps) if (t.lifted > 0) t.lifted = Math.max(0, t.lifted - dt);
+    for (const t of [...G.traps, ...G.specialTraps]) if (t.lifted > 0) t.lifted = Math.max(0, t.lifted - dt);
     for (const r of G.racers) {
       if (r.fin) continue;
       if (r.veh) {

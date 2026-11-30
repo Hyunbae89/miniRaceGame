@@ -83,7 +83,7 @@ export function useItem(r) {
     }
     if (v && !shieldHit(v)) { v.float = 1.2; hitBubble(v, r, '염력'); }
     let trap = null, td = 900;
-    for (const o of G.traps) if (!o.lifted && o.x > r.x && o.x - r.x < td) {
+    for (const o of [...G.traps, ...G.specialTraps]) if (!o.lifted && o.x > r.x && o.x - r.x < td) {
       td = o.x - r.x;
       trap = o;
     }
