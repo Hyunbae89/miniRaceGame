@@ -347,7 +347,7 @@ export function update(dt) {
       // 로봇은 배터리·부스터 규칙(robot.js)이 목표 속도를 정함
       if (r.age === 'r') m = robotStep(r, dt, gap);
       // 어린이는 막판(결승선 70% 이후) 조금 느려짐
-      if (r.age === 'c' && r.x > TRACK * .7) m *= .95;
+      if (r.age === 'c' && r.x > TRACK * .7) m *= .97;
       // 상태별 속도 배율을 곱함: 밀림·잡힘 감속, 번개, 꼬깔, 풍선, 선풍기, 미끄럼, 쓰레기, 북(가속) 순
       if (r.slow > 0) m *= .55;
       if (r.zap > 0) m *= .78;
@@ -473,6 +473,7 @@ export function update(dt) {
             r.jt = -1;
             r.h = 0;
             r.pull = null;
+            sfx('thud');
             say(r, '꽈당!');
             if (r.age === 'r') {
               r.stun *= 1.5;
@@ -596,6 +597,7 @@ export function update(dt) {
       // 빈손·탈것 없음·기절 아님이면 상자를 집음. 상자는 6초 뒤 다시 나옴
       if (!r.item && !r.veh && r.stun <= 0) for (const b of G.boxes) if (b.t <= 0 && Math.abs(b.x - r.x) < 20 && Math.abs(b.d - r.d) < 20) {
         b.t = 6;
+        sfx('pop');
         // 로봇은 30% 확률로 아이템 대신 배터리를 40 충전
         if (r.age === 'r' && R(0, 1) < .3) {
           r.bat = Math.min(100, r.bat + 40);

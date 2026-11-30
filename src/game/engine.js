@@ -60,12 +60,15 @@ export function loop(ts) {
   if (G.banner) G.banner.t -= dt;
   // 카운트다운 3초: 0이 되면 휘슬과 함께 레이스 시작
   if (G.state === 'count') {
+    // 카운트다운 소리: 3·2·1마다 나무 '톡'(3은 start에서), 출발 순간 '딱!'
+    const sec = Math.ceil(G.cd);
     G.cd -= dt;
+    if (G.cd > 0 && Math.ceil(G.cd) < sec) sfx('tick');
     // 카운트다운도 리플레이·녹화에 들어가도록 음수 시간(-3초 → 0초)으로 기록
     G.rt = -Math.max(0, G.cd);
     record();
     if (G.cd <= 0) {
-      sfx('whistle');
+      sfx('go');
       G.state = 'run';
       G.clock = 0;
       G.rt = 0;
@@ -185,6 +188,7 @@ export function start() {
   G.result = null;
   G.state = 'count';
   G.cd = 3;
+  sfx('tick');
   G.msg = '곧 출발합니다…';
   push();
 }
