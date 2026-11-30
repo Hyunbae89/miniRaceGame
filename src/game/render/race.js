@@ -135,7 +135,7 @@ export function drawRace() {
       }
     } else {
       // 허들: 일부 레인에만 한 칸씩 사선으로 놓임(위 레인부터 그려 아래 칸이 앞에 보이게)
-      for (const u of t.u) if (u) hurdle(hx(t, u.d) - G.camX + OFF, GT + 16 + u.d + 4, u.down, u.ft);
+      for (const u of t.u) hurdle(hx(t, u.d) - G.camX + OFF, GT + 16 + u.d + 4, u.down, u.ft);
     }
     if (t.lifted > 0) G.ctx.restore();
   }

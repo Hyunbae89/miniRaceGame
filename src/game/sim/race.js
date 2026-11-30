@@ -113,16 +113,14 @@ export function setup() {
       x: x,
       type: 'hurdle',
       s: .45,
-      u: Array.from({ length: G.n }, (_, k) => R(0, 1) < .6 ? ({
+      u: Array.from({
+        length: G.n
+      }, (_, k) => ({
         d: laneD(k),
         down: false,
         ft: 0
-      }) : null)
+      }))
     };
-    if (!w && !trap.u.some(Boolean)) {
-      const k = Math.floor(R(0, G.n));
-      trap.u[k] = { d: laneD(k), down: false, ft: 0 };
-    }
     G.traps.push(trap);
     x += R(450, 800);
   }
@@ -451,7 +449,7 @@ export function update(dt) {
       if (r.jt < 0 && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && !r.jumpBoots) {
         for (let k = 0; k < G.traps.length; k++) {
           const t = G.traps[k], u = t.u ? unitAt(t, r.d) : null;
-          if (t.type === 'water' || t.u && (!u || u.down)) continue;
+          if (t.type === 'water' || t.u && u.down) continue;
           const d = hx(G.traps[k], r.d) - r.x;
           if (d > 0) {
             if (d < 260) {
@@ -478,7 +476,7 @@ export function update(dt) {
         for (const t of G.traps) {
           if (t.lifted > 0) continue;
           const u = t.u ? unitAt(t, r.d) : null;
-          if (t.u && (!u || u.down)) continue;
+          if (t.u && u.down) continue;
           if (Math.abs(r.x - hx(t, r.d)) < (u ? 14 : 22)) {
             if (u) {
               u.down = true;
@@ -744,7 +742,7 @@ export function update(dt) {
   if (G.loseT >= 0) G.loseT += dt;
   for (const sp of G.springs) if (sp.t > 0) sp.t -= dt;
   // 쓰러진 허들 칸은 ft가 1까지 넘어가는 애니메이션
-  for (const t of G.traps) if (t.u) for (const u of t.u) if (u && u.down && u.ft < 1) u.ft = Math.min(1, u.ft + dt * 4);
+  for (const t of G.traps) if (t.u) for (const u of t.u) if (u.down && u.ft < 1) u.ft = Math.min(1, u.ft + dt * 4);
   // 말풍선(b: 주자, cr: 관중)은 약 1.8초, 떠오르는 글자는 1초
   for (const f of G.fx) f.t += dt * (f.b || f.cr ? .55 : 1);
   // 포탈·번개 선의 남은 시간을 줄이고, 다 된 것은 목록에서 뺌
