@@ -13,6 +13,10 @@ export function say(r, t) {
     s: t
   });
 }
+function hitBanana(r, owner) {
+  const name = owner && owner.name ? owner.name : '누군가';
+  G.fx.push({ x: r.x, d: r.d, t: 0, s: name + '의 바나나!', b: 1, ri: r.i });
+}
 
 // 레인 s의 발 위치(d): 트랙(GT ~ GT+GD+20)을 n등분한 칸의 가운데
 export function laneD(s) {
@@ -146,6 +150,13 @@ export function setup() {
       ...Object.fromEntries(ACC_KEYS.map(k => [k, G.cfg[i][k]])),
       veh: null,
       item: null,
+      shield: 0,
+      shieldHits: 0,
+      jumpBoots: 0,
+      zap: 0,
+      float: 0,
+      hop: 0,
+      hop0: .24,
       x: -BACK,
       d: d,
       td: d,
@@ -210,6 +221,10 @@ export function update(dt) {
     r.cool -= dt;
     r.inv -= dt;
     r.slow -= dt;
+    r.shield = Math.max(0, r.shield - dt);
+    r.jumpBoots = Math.max(0, r.jumpBoots - dt);
+    r.zap = Math.max(0, r.zap - dt);
+    r.float = Math.max(0, r.float - dt);
     if (r.act > 0) r.act -= dt;
     if (r.stun > 0) {
       r.stun -= dt;
@@ -261,14 +276,16 @@ export function update(dt) {
       if (r.age === 'r') m = robotStep(r, dt, gap);
       if (r.age === 'c' && r.x > TRACK * .7) m *= .95;
       if (r.slow > 0) m *= .55;
+      if (r.zap > 0) m *= .78;
       if (r.veh) m *= r.veh.m;
-      const mud = r.h < 14 && !(r.veh && r.veh.k === 'jet') && G.muds.some(z => r.x >= z.x0 && r.x <= z.x1);
+      const mud = r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && G.muds.some(z => r.x >= z.x0 && r.x <= z.x1);
       if (mud) {
-        m *= r.age === 'r' ? .42 : .55;
+        m *= r.age === 'r' ? .42 : r.boots > 0 || r.veh && r.veh.k === 'boots' ? .85 : .55;
         if (!r.inMud) say(r, r.age === 'r' ? '오작동!' : '진흙!');
       }
       r.inMud = mud;
       if (evm !== null) m = evm;
+      if (r.float > 0) m = 0;
       r.speed += (r.base * m - r.speed) * Math.min(1, dt * (r.age === 'c' ? 6 : r.age === 'e' ? 2.5 : 4));
     }
     r.x += (r.speed + r.kx) * dt;
@@ -292,9 +309,13 @@ export function update(dt) {
       if (o !== r && Math.abs(o.x - r.x) < 22 && Math.abs(o.d - r.d) < 12) r.d += (r.d >= o.d ? 1 : -1) * 45 * dt;
     }
     r.d = Math.max(-12, Math.min(G.GD, r.d));
-    if (r.stun <= 0) {
+    if (r.float > 0) {
+      r.speed = 0;
+      r.h = 58 + Math.sin(G.clock * 8 + r.i) * 4;
+    }
+    if (r.stun <= 0 && r.float <= 0 && r.hop <= 0) {
       // jump AI
-      if (r.jt < 0 && !(r.veh && r.veh.k === 'jet')) {
+      if (r.jt < 0 && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && !r.jumpBoots) {
         for (let k = 0; k < G.traps.length; k++) {
           if (G.traps[k].u && unitAt(G.traps[k], r.d).down) continue;
           const d = hx(G.traps[k], r.d) - r.x;
@@ -316,8 +337,9 @@ export function update(dt) {
       }
       if (r.veh && r.veh.k === 'jet') r.h = 26 + Math.sin(G.clock * 8) * 3;else if (r.jt < 0) r.h = 0;
       // trap hit
-      if (r.inv <= 0 && r.h < 14) {
+      if (r.inv <= 0 && r.h < 14 && !r.jumpBoots && !(r.veh && r.veh.k === 'taxi')) {
         for (const t of G.traps) {
+          if (t.lifted > 0) continue;
           const u = t.u ? unitAt(t, r.d) : null;
           if (u && u.down) continue;
           if (Math.abs(r.x - hx(t, r.d)) < (u ? 14 : 22)) {
@@ -366,6 +388,10 @@ export function update(dt) {
       }
     }
     if (!r.fin) {
+      if (r.hop > 0) {
+        r.hop = Math.max(0, r.hop - dt);
+        r.h = Math.sin(Math.PI * (1 - r.hop / r.hop0)) * 30;
+      }
       if (r.spr > 0) {
         r.spr -= dt;
         const p = 1 - Math.max(0, r.spr) / r.spr0;
@@ -378,10 +404,19 @@ export function update(dt) {
           r.h = 0;
           r.spr = 0;
         }
-      } else if (r.inv <= 0 && r.h < 14 && !(r.veh && r.veh.k === 'jet')) for (let si = 0; si < G.springs.length; si++) {
+      } else if (r.hop <= 0 && r.inv <= 0 && r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi'))) for (let si = 0; si < G.springs.length; si++) {
         const sp = G.springs[si];
         if (!(r.sh & 1 << si) && r.d >= sp.d0 && r.d <= sp.d1 && Math.abs(r.x - (sp.x - (r.d - (sp.d0 + sp.d1) / 2) * sp.s)) < 18) {
           r.sh |= 1 << si;
+          if (r.balloon > 0 && !r.balloonUsed) {
+            r.balloonUsed = true;
+            r.hop0 = r.hop = .24;
+            r.kx = 0;
+            r.speed = Math.max(r.speed, r.base * .8);
+            r.inv = .5;
+            say(r, '풍선 점프!');
+            break;
+          }
           r.spr0 = r.spr = r.age === 'r' ? .45 : .75;
           r.jt = -1;
           r.pull = null;
@@ -415,21 +450,37 @@ export function update(dt) {
   }
   if (G.mode === 'item') {
     for (const b of G.boxes) if (b.t > 0) b.t -= dt;
-    for (const b of G.bananas) b.g -= dt;
+    for (const b of G.bananas) { b.g -= dt; b.life -= dt; }
+    G.bananas = G.bananas.filter(b => b.life > 0);
+    for (const t of G.traps) if (t.lifted > 0) t.lifted = Math.max(0, t.lifted - dt);
     for (const r of G.racers) {
       if (r.fin) continue;
       if (r.veh) {
         r.veh.t -= dt;
         if (r.veh.t <= 0) r.veh = null;
       }
+      if (r.boots > 0) r.boots = Math.max(0, r.boots - dt);
+      if (r.balloon > 0) r.balloon = Math.max(0, r.balloon - dt);
       if (!r.item && !r.veh && r.stun <= 0) for (const b of G.boxes) if (b.t <= 0 && Math.abs(b.x - r.x) < 20 && Math.abs(b.d - r.d) < 20) {
         b.t = 6;
-        if (r.age === 'r' && Math.random() < .3) {
+        if (r.age === 'r' && R(0, 1) < .3) {
           r.bat = Math.min(100, r.bat + 40);
           say(r, '🔋 충전!');
           break;
         }
-        const it = ITEMS[Math.floor(R(0, ITEMS.length))];
+        const ranked = G.racers.filter(o => !o.fin).slice().sort((a, b) => b.x - a.x),
+          place = ranked.indexOf(r),
+          last = place === ranked.length - 1,
+          back = place >= Math.floor(ranked.length / 2),
+          pool = ITEMS.filter(i => i.k !== 'taxi'),
+          weights = pool.map(i => ({
+            i,
+            w: back ? ['jet','moto','cart','ekick','portal','lightning','telekinesis','boots','flag','taxi'].includes(i.k) ? 2.2 : .75 : ['bubble','boots','coffee','jump','bike','kick'].includes(i.k) ? 1.8 : .8
+          }));
+        if (last) weights.push({ i: ITEMS.find(i => i.k === 'taxi'), w: 2.4 });
+        let pick = R(0, weights.reduce((s, o) => s + o.w, 0));
+        let it = weights[0].i;
+        for (const o of weights) { pick -= o.w; if (pick <= 0) { it = o.i; break; } }
         r.item = {
           k: it.k,
           d: R(.5, 1.2),
@@ -446,12 +497,18 @@ export function update(dt) {
         const b = G.bananas[k];
         if (b.g <= 0 && Math.abs(b.x - r.x) < 16 && Math.abs(b.d - r.d) < 18) {
           G.bananas.splice(k, 1);
-          r.stun = 1.2;
-          r.speed = 0;
-          r.inv = 1.5;
-          r.jt = -1;
-          r.h = 0;
-          say(r, '미끄덩!');
+          if (r.shield > 0 && r.shieldHits > 0) {
+            r.shieldHits--;
+            r.shield = 0;
+            say(r, '퐁!');
+          } else {
+            r.stun = .9;
+            r.speed = 0;
+            r.inv = 1.5;
+            r.jt = -1;
+            r.h = 0;
+            hitBanana(r, b.owner);
+          }
           break;
         }
       }
