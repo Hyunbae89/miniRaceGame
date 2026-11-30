@@ -81,7 +81,7 @@ export function setup() {
     cad: R(.92, 1.08)
   }));
   if (G.mode === 'item') {
-    // 아이템 상자: 1100~1500 간격의 지점마다 (인원 − 1)개를 깊이 방향으로 고르게, 앞뒤로 엇갈린 지그재그(x 60 차이)
+    // 아이템 상자: 1100~1500 간격의 지점마다 (인원 − 1)개를 깊이 방향으로 고르게, 0→30→60→30 톱니 지그재그로 트랙 폭을 덮음
     // 장애물과 겹친 열은 장애물을 다 놓은 뒤(setup 끝) 앞으로 옮김
     const boxCount = Math.max(0, G.n - 1);
     const boxDepths = Array.from({ length: boxCount }, (_, i) => boxCount === 1
@@ -603,7 +603,8 @@ export function update(dt) {
       r.pull = null;
       if (r.rank === 1) {
         const L = WIN_LINES[r.age] || WIN_LINES.a;
-        G.winLine = L[Math.floor(Math.random() * L.length)];
+        // 연출이라 경기 난수 대신 도착 시각으로 고름(경기 결과에 영향 없음)
+        G.winLine = L[Math.floor(hsh(G.rt * 997) * L.length)];
       }
       if (r.rank <= 3) {
         G.slowT = 1.4;
