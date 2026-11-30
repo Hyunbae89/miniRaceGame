@@ -192,13 +192,18 @@ export function setup() {
     }
   }
   G.specialTraps.sort((a, b) => a.x - b.x);
-  // 상자 열이 허들·물웅덩이·스프링·새 함정(앞뒤 90)이나 진흙 위에 있으면 비켜날 때까지 60씩 앞으로(최대 6번)
-  const busy = (x) => G.traps.some(t => Math.abs(t.x - x) < 90 || t.s && Math.abs(t.x - x) < 90 + G.GD * t.s) || G.springs.some(t => Math.abs(t.x - x) < 90) ||
-    G.specialTraps.some(t => Math.abs(t.x - x) < 90) || G.muds.some(z => x > z.x0 - 50 && x < z.x1 + 90);
+  // 상자 열이 허들·물웅덩이·스프링·새 함정(앞뒤 90)이나 진흙 위에 있으면 앞뒤로 60씩(0, +60, −60, … ±360) 빈자리를 찾아 옮기고, 없으면 그 열은 뺌
+  // 열을 dx만큼 옮겼을 때 그 열 상자 중 하나라도 장애물에 닿는지: 허들은 그 상자 깊이에서의 사선 위치(앞뒤 45), 물웅덩이·스프링·새 함정은 앞뒤 70, 진흙은 구간 앞뒤 40
+  const busy = (col, dx) => G.boxes.some(b => {
+    if (b.col !== col) return false;
+    const x = b.x + dx;
+    return G.traps.some(t => Math.abs(hx(t, b.d) - x) < (t.type === 'hurdle' ? 45 : 70)) || G.springs.some(t => Math.abs(t.x - x) < 70) ||
+      G.specialTraps.some(t => Math.abs(t.x - x) < 70) || G.muds.some(z => x > z.x0 - 40 && x < z.x1 + 40);
+  });
   for (const col of [...new Set(G.boxes.map(b => b.col))]) {
-    let dx = 0;
-    while (dx < 360 && (busy(col + dx) || busy(col + dx + 40))) dx += 60;
-    if (dx) for (const b of G.boxes) if (b.col === col) b.x += dx;
+    const dx = [0, 60, -60, 120, -120, 180, -180, 240, -240, 300, -300, 360, -360].find(v => !busy(col, v) && col + v > 600 && col + v < TRACK - 300);
+    if (dx === undefined) G.boxes = G.boxes.filter(b => b.col !== col);
+    else if (dx) for (const b of G.boxes) if (b.col === col) b.x += dx;
   }
   // 참가자 객체 생성: 출발 자리(lanes)에 따라 레인 깊이를 정하고, 함정·아이템·배터리 등 상태 초기값을 넣음
   for (let i = 0; i < G.n; i++) {
