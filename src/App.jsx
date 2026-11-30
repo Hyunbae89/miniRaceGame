@@ -619,6 +619,8 @@ export default function App() {
   const setup = !v || v.state === 'idle';
 
   // 처음 붙을 때 게임 엔진을 만들고, 떨어질 때 정리함
+  // 첫 누름 때 소리를 미리 켜 두어 첫 카운트다운부터 소리가 나게
+  useEffect(() => { window.addEventListener('pointerdown', unlock, { once: true }); }, []);
   useEffect(() => {
     const g = createGame(canvasRef.current, { onChange: setV });
     gameRef.current = g;
