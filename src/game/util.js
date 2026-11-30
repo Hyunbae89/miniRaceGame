@@ -2,10 +2,12 @@
 import { G } from "./state.js";
 // 연출 전용 난수(먼지·색종이·흔들림 등). 게임 결과용 Math.random(R)과 분리해, 그리는 내용이 바뀌어도 경기 결과가 바뀌지 않게 함
 let vs = 123456789;
+// 연출용 난수를 한 개 뽑아 0~1 사이 값으로 돌려줌(선형 합동 생성기)
 export function vrand() {
   vs = (Math.imul(vs, 1664525) + 1013904223) >>> 0;
   return vs / 4294967296;
 }
+// a 이상 b 미만의 연출용 난수 실수
 export function VR(a, b) {
   return a + vrand() * (b - a);
 }
@@ -32,10 +34,13 @@ export function bounceOut(t) {
   if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + .9375;
   return n * (t -= 2.625 / d) * t + .984375;
 }
+// 끝에서 살짝 넘쳤다가 돌아오는 곡선(0~1 → 0~1)
 export const backOut = (t, c = 1.70158) => 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+// a에서 b 사이를 w(0~1) 비율로 선형 보간
 export function lerp(a, b, w) {
   return a + (b - a) * w;
 }
+// hex 색을 f(0~1)만큼 어둡게 한 rgb() 문자열
 export function shade(hex, f) {
   const v = parseInt(hex.slice(1), 16),
     ch = s => Math.round((v >> s & 255) * (1 - f));
@@ -46,10 +51,12 @@ export function hsh(i) {
   const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 }
+// 배경색 c 위에 올릴 글자색을 고름(밝은 배경은 진한 글자, 어두운 배경은 흰 글자)
 export function ink(c) {
   const v = parseInt(c.slice(1), 16);
   return (v >> 16) * .299 + (v >> 8 & 255) * .587 + (v & 255) * .114 > 150 ? '#1e2b33' : '#fff';
 }
+// 둥근 사각형 경로만 만듦(채우기·선 긋기는 호출한 쪽에서)
 export function rr(x, y, w, h, r) {
   G.ctx.beginPath();
   G.ctx.moveTo(x + r, y);

@@ -1,6 +1,7 @@
 // 장신구 그리기(모션 실험실에서 모양을 확인한 것). 좌표는 캐릭터 몸 기준이고, 흔들림은 시간·스프링 값만 써서 게임 난수를 쓰지 않음
 import { G } from "../state.js";
 import { rr, shade } from "../util.js";
+// 점 목록을 이어 채워진 다각형을 그림
 function poly(pts) {
   G.ctx.beginPath();
   G.ctx.moveTo(pts[0][0], pts[0][1]);
@@ -13,6 +14,7 @@ export function hat(k, col, s) {
   const c = G.ctx;
   c.save();
   c.translate(0, -2);
+  // 캡모자: 반원 돔, 얼굴 쪽 챙, 꼭지 단추
   if (k === 'cap') {
     c.fillStyle = col;
     c.beginPath();
@@ -26,6 +28,7 @@ export function hat(k, col, s) {
     c.arc(0, -53.2, 1.2, 0, 7);
     c.fill();
   } else if (k === 'beanie') {
+    // 비니: 둥근 모자와 접힌 띠, 방울은 s만큼 흔들림
     c.fillStyle = col;
     c.beginPath();
     c.arc(0, -44, 9.6, Math.PI, 0);
@@ -52,6 +55,7 @@ export function hat(k, col, s) {
     c.fillStyle = '#3b2f2a';
     rr(-9.4, -50.2, 13, 2.4, 1.1);
     c.fill();
+    // 놋쇠 테 두 개와 파란 렌즈
     for (const [x, dk] of [[2.4, 1], [6.9, 0]]) {
       c.fillStyle = dk ? '#8a6d1f' : '#c9a227';
       c.beginPath();
@@ -62,6 +66,7 @@ export function hat(k, col, s) {
       c.arc(x, -50.6, 1.9, 0, 7);
       c.fill();
     }
+    // 렌즈 반사 점
     c.fillStyle = 'rgba(255,255,255,.85)';
     c.fillRect(6.1, -51.6, .9, .9);
   }
@@ -71,6 +76,7 @@ export function hat(k, col, s) {
 export function shoe(k, col, kx, ky, ex, ey, a, back) {
   const c = G.ctx,
     cc = back ? shade(col, .3) : col;
+  // 장화: 다리 아래쪽을 굵은 선으로 덮음
   if (k === 'boot') {
     c.strokeStyle = cc;
     c.lineWidth = 6;
@@ -80,6 +86,7 @@ export function shoe(k, col, kx, ky, ex, ey, a, back) {
     c.lineTo(ex, ey);
     c.stroke();
   }
+  // 발 모양 타원과 발밑 줄
   c.fillStyle = cc;
   c.beginPath();
   c.ellipse(ex + 1.8, ey - .3, 5.2, 2.5, a, 0, 7);
@@ -87,6 +94,7 @@ export function shoe(k, col, kx, ky, ex, ey, a, back) {
   c.save();
   c.translate(ex + 1.8, ey);
   c.rotate(a);
+  // 장화는 어두운 밑창, 운동화는 흰 밑창
   c.fillStyle = k === 'boot' ? shade(col, .5) : '#f4f1ea';
   c.fillRect(-5, 1, 10.6, 1.4);
   c.restore();
@@ -98,6 +106,7 @@ export function cane(k, col, hx, hy, gx, gy) {
     dy = gy - hy,
     at = u => [hx + dx * u, hy + dy * u];
   c.lineCap = 'round';
+  // 우산 지팡이: 대 한 줄, 펼친 우산(천·가운데 장식), 끝 쇠, 손잡이 고리
   if (k === 'umbrella') {
     c.strokeStyle = '#2b2d42';
     c.lineWidth = 1.3;
@@ -108,6 +117,7 @@ export function cane(k, col, hx, hy, gx, gy) {
     c.beginPath();
     c.arc(hx - 1.7, hy, 1.7, 0, Math.PI, true);
     c.stroke();
+    // 우산 천의 네 꼭짓점 계산(대에 수직인 방향으로 폭을 줌)
     const [ax, ay] = at(.3),
       [bx, by] = at(.42),
       [tx, ty] = at(.9),
@@ -116,11 +126,13 @@ export function cane(k, col, hx, hy, gx, gy) {
       py = dx / n;
     c.fillStyle = col;
     poly([[ax, ay], [bx + px * 2.4, by + py * 2.4], [tx, ty], [bx - px * 2.4, by - py * 2.4]]);
+    // 우산 가운데 장식 점
     const [mx, my] = at(.5);
     c.fillStyle = shade(col, .3);
     c.beginPath();
     c.arc(mx, my, 1.2, 0, 7);
     c.fill();
+    // 우산 끝 쇠붙이
     const [fx, fy] = at(.93);
     c.strokeStyle = '#c9d2d8';
     c.lineWidth = 1.2;
@@ -141,11 +153,13 @@ export function cane(k, col, hx, hy, gx, gy) {
     c.moveTo(hx + .5, hy);
     c.lineTo(gx + .5, gy);
     c.stroke();
+    // 금 지팡이 장식 띠
     const [rx, ry] = at(.18);
     c.fillStyle = '#8a6508';
     c.fillRect(rx - 1.8, ry - .6, 3.6, 1.2);
     c.fillStyle = '#f2c94c';
     c.beginPath();
+    // 황금 손잡이 고리(밝은 점 하이라이트)
     c.arc(hx, hy - 2.6, 2.4, 0, 7);
     c.fill();
     c.fillStyle = '#fff6c8';
@@ -153,6 +167,7 @@ export function cane(k, col, hx, hy, gx, gy) {
     c.arc(hx - .7, hy - 3.3, .8, 0, 7);
     c.fill();
   } else {
+    // 나무 지팡이(기본): 갈고리 손잡이와 끝 쇠
     c.strokeStyle = '#6b4a2f';
     c.lineWidth = 2.5;
     c.beginPath();
@@ -162,6 +177,7 @@ export function cane(k, col, hx, hy, gx, gy) {
     c.beginPath();
     c.arc(hx - 1.8, hy, 1.8, 0, Math.PI, true);
     c.stroke();
+    // 나무 지팡이 끝 고무 마개
     const [fx, fy] = at(.94);
     c.strokeStyle = '#1e2b33';
     c.lineWidth = 2.7;
@@ -179,6 +195,7 @@ export function antenna(k, col, sw, now, joint) {
   c.strokeStyle = joint;
   c.lineWidth = 1.3;
   if (k === 'spring') {
+    // 스프링 안테나: 여덟 마디가 구불구불 올라가고 끝 공이 흔들림
     c.beginPath();
     c.moveTo(0, -53);
     for (let i = 1; i <= 8; i++) {
@@ -191,6 +208,7 @@ export function antenna(k, col, sw, now, joint) {
     c.arc(sw, -64, 2.1, 0, 7);
     c.fill();
   } else {
+    // 기본 안테나: 막대 끝의 반원 덮개와 작은 공
     c.beginPath();
     c.moveTo(0, -53);
     c.lineTo(0, -56.5);
@@ -202,6 +220,7 @@ export function antenna(k, col, sw, now, joint) {
     c.beginPath();
     c.ellipse(0, 0, 5.5, 2, 0, Math.PI, 0);
     c.fill();
+    // 덮개 테두리와 가운데 막대 장식
     c.strokeStyle = joint;
     c.lineWidth = .7;
     c.stroke();
@@ -221,6 +240,7 @@ export function antenna(k, col, sw, now, joint) {
 export function backUnit(k, r, sp, run, now, joint) {
   const c = G.ctx;
   if (k === 'jet') {
+    // 달릴 때만 두 노즐에서 불꽃이 흔들림
     if (run) {
       const fl = 3.5 + 2 * Math.sin(now * 40);
       for (const x of [-14.2, -10.8]) {
@@ -230,6 +250,7 @@ export function backUnit(k, r, sp, run, now, joint) {
         poly([[x - .7, -18.5], [x + .7, -18.5], [x, -18.5 + fl * .5]]);
       }
     }
+    // 제트팩 본체 두 통과 받침대
     c.fillStyle = joint;
     rr(-16.5, -33, 4.6, 15, 2.2);
     c.fill();
@@ -238,6 +259,7 @@ export function backUnit(k, r, sp, run, now, joint) {
     c.fillStyle = shade(joint, .35);
     c.fillRect(-16.5, -19.6, 8.1, 1.6);
   } else if (k === 'tank') {
+    // 코어 탱크: 액체 높이(lvl)·기울기(tilt) 계산
     const x = -19,
       y = -38,
       tw = 10,
@@ -245,12 +267,14 @@ export function backUnit(k, r, sp, run, now, joint) {
       bot = y + 18,
       lvl = bot - (bot - top) * .68,
       tilt = Math.max(-3, Math.min(3, sp * 5)) + (run ? .7 * Math.sin(now * 9) : 0);
+    // 탱크에서 몸으로 이어지는 호스
     c.strokeStyle = joint;
     c.lineWidth = 1.6;
     c.beginPath();
     c.moveTo(x + tw - 1, bot - 2);
     c.quadraticCurveTo(x + tw + 3, bot + 2, -6, -19);
     c.stroke();
+    // 탱크 안쪽만 남도록 잘라서 액체와 기포를 그림
     c.save();
     rr(x, top, tw, bot - top, 2);
     c.clip();
@@ -264,6 +288,7 @@ export function backUnit(k, r, sp, run, now, joint) {
     c.lineTo(x, bot);
     c.closePath();
     c.fill();
+    // 기포 네 개가 아래에서 위로 떠오름
     c.fillStyle = 'rgba(255,255,255,.7)';
     for (let i = 0; i < 4; i++) {
       const u = (now * .6 + i * .27) % 1;
@@ -271,9 +296,11 @@ export function backUnit(k, r, sp, run, now, joint) {
       c.arc(x + 2 + i * 3.7 % 6, bot - 1 + (lvl + 2 - bot) * u, .6 + .4 * u, 0, 7);
       c.fill();
     }
+    // 유리 반사 띠
     c.fillStyle = 'rgba(255,255,255,.35)';
     c.fillRect(x + 1.5, top + 1, 1.2, bot - top - 2);
     c.restore();
+    // 탱크 위·아래 뚜껑과 가운데 눈 색 표시등
     c.fillStyle = joint;
     rr(x - .8, y, tw + 1.6, 3.4, 1.2);
     c.fill();
@@ -329,11 +356,13 @@ export function robotFoot(k, ex, ey, curl, col, plate) {
       c.fillStyle = claw;
       poly([[tx - .2 * s, ty - 1.1], [tx + 2.2 * s, ty + .3], [tx - .2 * s, ty + .6]]);
     }
+    // 발목 원판
     c.fillStyle = plate;
     c.beginPath();
     c.arc(ex, ey - 1.2, 2.5, 0, 7);
     c.fill();
   } else {
+    // 역관절 발: 회전한 좌표계에서 발바닥 판, 발톱, 뒤꿈치 받침을 그림
     c.save();
     c.translate(ex, ey);
     c.rotate(curl * .35);

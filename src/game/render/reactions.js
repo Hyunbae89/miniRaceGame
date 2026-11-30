@@ -2,6 +2,7 @@
 // 준비 화면 그림에만 쓰므로 고르는 데 게임 난수 대신 hsh를 씀(같은 설정이면 레이스 결과가 같게)
 import { G } from "../state.js";
 import { hsh } from "../util.js";
+// 대사 표: 상황(nervous·confident·daily·name·acc·reborn·rebornAll)별, 나이대(c·a·e·r)별 말 목록
 const LINES = {
   nervous: { c: ['엄마 보고 있어?', '떨려서 화장실 가고 싶어…', '넘어지면 어떡하지?'], a: ['어제 야근해서 다리가…', '준비운동 할 걸 그랬나', '심장 소리 들리는 것 같아'], e: ['아이고 무릎아…', '천천히 가도 되지?', '허리 보호대 챙겼나…'], r: ['배터리 87%… 괜찮겠지?', '긴장 모듈이 켜졌습니다', '냉각팬 회전수 상승 중'] },
   confident: { c: ['내가 제일 빠를걸!', '달리기는 내가 1등이야!', '다들 내 뒤만 따라와!'], a: ['몸 다 풀었어. 따라와 봐', '오늘 컨디션 최고!', '이번엔 진짜 1등 한다'], e: ['왕년엔 내가 동네 1등이었어!', '젊은이들, 각오하라고', '지팡이는 장식이야'], r: ['승리 확률 계산 완료: 99%', '부스터 예열 완료!', '최적 경로 탐색 완료'] },
@@ -12,6 +13,7 @@ const LINES = {
   reborn: { c: ['새로 태어났다!', '나 완전 달라졌지?'], a: ['새롭게 태어났다!', '이제 진짜 나다!'], e: ['허허, 다시 태어난 기분이구먼', '회춘했다!'], r: ['재부팅 완료. 새 기체 가동!', '버전 2.0 출격'] },
   rebornAll: { c: ['다 같이 새 출발!'], a: ['우리 모두 새로 태어났다!'], e: ['다들 새 사람이 됐구먼!'], r: ['전 기체 업그레이드 완료!'] },
 };
+// 상황별로 고를 수 있는 움직임 이름 목록
 const MOVES = { nervous: ['shiver', 'look', 'bounce'], confident: ['pump', 'jump', 'step'], daily: ['wave', 'stretch', 'nod'], name: ['jump', 'cheer'], acc: ['spin', 'pose'], reborn: ['pose', 'spin'], rebornAll: ['jump'] };
 // 나이대별 움직임 크기·빠르기
 const AMP = { c: 1.25, a: 1, e: .55, r: .9 },
@@ -22,9 +24,13 @@ export function startReact(i, mood) {
   const cur = G.react[i];
   if (cur && cur.t < cur.dur) return;
   const age = (G.cfg[i] || {}).age || 'a';
+  // 반응을 고를 때마다 값이 바뀌도록 카운터를 올림(hsh 입력용, 게임 난수 아님)
   G.rn = (G.rn || 0) + 1;
+  // hsh 값으로 목록 a에서 항목 하나를 고르는 도우미(s는 고르는 순서 구분용)
   const pick = (a, s) => a[Math.min(a.length - 1, Math.floor(hsh(G.rn * 13.7 + i * 3.1 + s) * a.length))];
+  // mood가 'mood'면 nervous·confident·daily 중 하나로 바꿈
   if (mood === 'mood') mood = pick(['nervous', 'confident', 'daily'], 1);
+  // 움직임과 대사를 고르고, 반응 상태(시작 시각·길이·나이대)를 저장
   const mv = pick(MOVES[mood], 2);
   G.react[i] = { mv, line: pick(LINES[mood][age], 3), t: 0, dur: (mv === 'spin' ? 1.4 : 1.6) / SPD[age] + .9, age };
 }
@@ -32,6 +38,7 @@ export function startReact(i, mood) {
 export function reactLine(i, mood) {
   const age = (G.cfg[i] || {}).age || 'a';
   G.rn = (G.rn || 0) + 1;
+  // hsh 값으로 목록에서 항목을 고르는 도우미(startReact와 같은 방식)
   const pick = (a, s) => a[Math.min(a.length - 1, Math.floor(hsh(G.rn * 13.7 + i * 3.1 + s) * a.length))];
   if (mood === 'mood') mood = pick(['nervous', 'confident', 'daily'], 1);
   return pick(LINES[mood][age], 3);
