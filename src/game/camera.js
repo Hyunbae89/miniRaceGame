@@ -55,8 +55,9 @@ export function camMove(e) {
   G.grabX = x;
 }
 // 손을 떼면 수동 조작을 끝내고 자동 카메라로 돌아감
+// 준비 화면에서는 떼도 끌어 놓은 자리로 가서 머묾(시작하면 start에서 자동 카메라로)
 export function camUp() {
-  if (!G.manual) return;
+  if (!G.manual || G.state === 'idle') return;
   G.manual = false;
   push();
 }

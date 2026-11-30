@@ -30,6 +30,7 @@ export function record() {
       speed: r.speed,
       mult: r.mult,
       stun: r.stun,
+      ghost: r.ghost,
       veh: r.veh ? { ...r.veh } : null,
       item: r.item ? {
         k: r.item.k

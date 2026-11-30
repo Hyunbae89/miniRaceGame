@@ -61,6 +61,9 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .opt-grp{display:flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding-left:10px}
 .opt-l{font-size:13px;font-weight:600;color:var(--muted);padding-right:6px;border-right:1px solid var(--line);margin-right:2px}
 .opt-grp .seg{border:0;background:none}
+/* 장애물 다시 놓기(🎲): 묶음 오른쪽 끝 작은 버튼 */
+.reroll{background:none;color:var(--ink);padding:2px 8px;font-size:15px;border-left:1px solid var(--line);border-radius:0 10px 10px 0}
+.reroll:hover:not(:disabled){background:var(--accent-soft)}
 .rules .seg.small{width:auto}
 .rules .seg.chips{display:flex;flex-wrap:wrap;gap:8px;background:none;border:0;padding:0}
 .rules .seg.chips button{flex:1 1 130px;padding:9px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--ink);font-weight:600;white-space:nowrap}

@@ -187,6 +187,8 @@ export function start() {
   if (G.state === 'done' || G.state === 'podium') setup();
   G.result = null;
   G.state = 'count';
+  // 준비 화면에서 지도로 둘러보던 카메라는 출발선 쪽 선두를 다시 따라감
+  G.manual = false;
   G.cd = 3;
   sfx('tick');
   G.msg = '곧 출발합니다…';
@@ -356,7 +358,8 @@ export function createGame(cv, ui) {
       y = (e.clientY - b.top) * G.cv.height / b.height;
     // 아래쪽 인도의 개 산책 행인·강아지를 누르면 숨은 장면(카메라 조작보다 먼저)
     if (dogTap((e.clientX - b.left) * G.W / b.width, y)) return;
-    if (!camOK()) return;
+    // 준비 화면에서는 위쪽 지도만 끌어서 트랙을 둘러봄(놓은 자리에 머물고, 시작하면 카메라가 출발선으로 돌아감)
+    if (!camOK() && !(G.state === 'idle' && y <= 46)) return;
     G.drag = y <= 46 ? 'map' : 'view';
     G.cv.setPointerCapture?.(e.pointerId);
     if (G.drag === 'map') seek(e);else camDown(e);
@@ -383,6 +386,12 @@ export function createGame(cv, ui) {
     // UI가 부르는 조작 API 묶음(버튼·입력칸에서 호출)
     setN: setN,
     start: start,
+    // 장애물(허들·물웅덩이·진흙·스프링·새 함정, 아이템전은 상자도)을 새 무작위 위치로 다시 놓음(준비 화면에서만)
+    reroll: () => {
+      if (G.state !== 'idle') return;
+      setup();
+      push();
+    },
     // 현재 인원으로 준비 화면을 다시 만듦
     reset: () => setN(G.n),
     setCfg: setCfg,

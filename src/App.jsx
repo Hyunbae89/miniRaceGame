@@ -147,6 +147,7 @@ function RulesPanel({ v, game }) {
               {/* 장애물: 나중에 '커스텀'(직접 함정 놓기)이 세 번째 칸으로 들어올 자리 */}
               <div className="opt-grp"><span className="opt-l" aria-hidden="true">장애물</span>
                 <Seg label="장애물" small value={v.obstacles ? 'on' : 'off'} options={[['on', '있음'], ['off', '없음']]} onChange={(x) => game().setObstacles(x === 'on')} />
+                <button type="button" className="reroll" aria-label="장애물 다시 놓기" title="장애물을 새 자리에 다시 놓기" disabled={!v.obstacles && v.mode !== 'item'} onClick={() => game().reroll()}>🎲</button>
               </div>
               <Seg label="시간대" small value={time} options={[['day', '☀ 낮'], ['night', '☾ 밤']]} onChange={(t) => game().setMap(place + '-' + t)} />
             </div>
