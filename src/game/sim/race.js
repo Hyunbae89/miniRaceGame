@@ -81,16 +81,21 @@ export function setup() {
     cad: R(.92, 1.08)
   }));
   if (G.mode === 'item') {
-    // 아이템전: 아이템 상자 열을 450~650 간격으로 세우고, 한 열은 깊이 방향(37 간격) 칸을 앞뒤 두 줄로 엇갈린 지그재그(앞줄과 뒷줄 x가 40 차이)
+    // 아이템 상자: 380~520 간격의 열마다 (인원 − 1)개를 깊이 방향으로 고르게, 앞뒤로 엇갈린 지그재그(x 40 차이)
+    // 장애물과 겹친 열은 장애물을 다 놓은 뒤(setup 끝) 앞으로 옮김
+    const boxCount = Math.max(0, G.n - 1);
+    const boxDepths = Array.from({ length: boxCount }, (_, i) => boxCount === 1
+      ? G.GD / 2
+      : 20 + i * (G.GD - 40) / (boxCount - 1));
     let bx = R(800, 1000);
-    while (bx < TRACK - 400) {
-      let z = 0;
-      for (let d = 20; d <= G.GD - 20; d += 37) G.boxes.push({
-        x: bx + (z++ % 2) * 40,
-        d: d,
+    while (boxCount > 0 && bx < TRACK - 400) {
+      for (let i = 0; i < boxCount; i++) G.boxes.push({
+        col: bx,
+        x: bx + (i % 2) * 40,
+        d: boxDepths[i],
         t: 0
       });
-      bx += R(450, 650);
+      bx += R(380, 520);
     }
   }
   // 장애물을 끈 경기는 허들·물웅덩이·진흙·스프링 발판을 만들지 않음
@@ -100,7 +105,7 @@ export function setup() {
   while (x < TRACK - 400) {
     // 두 번째 장애물부터 17% 확률로 물웅덩이, 나머지는 허들. 장애물 간격은 450~800
     const w = G.traps.length >= 2 && Math.random() < .17;
-    G.traps.push(w ? {
+    const trap = w ? {
       x: x,
       type: 'water',
       s: 0
@@ -115,7 +120,8 @@ export function setup() {
         down: false,
         ft: 0
       }))
-    });
+    };
+    G.traps.push(trap);
     x += R(450, 800);
   }
   // 진흙: 장애물 사이 넓은 틈에 최대 3곳. 점프로 못 피하고 지나는 동안 느려짐
@@ -139,6 +145,7 @@ export function setup() {
     const w = (G.GD + 20) * .42,
       c = laneD(Math.floor(R(0, G.n))),
       d0 = Math.max(-12, Math.min(G.GD - w, c - w / 2));
+    if (G.boxes.some(b => Math.abs(b.x - (sx - (b.d - (d0 + w / 2)) * .45)) < 140)) continue;
     G.springs.push({
       x: sx,
       d0: d0,
@@ -156,6 +163,7 @@ export function setup() {
     const available = x => !G.traps.some(t => Math.abs(x - t.x) < 140) &&
       !G.springs.some(t => Math.abs(x - t.x) < 140) &&
       !G.muds.some(t => x >= t.x0 - 100 && x <= t.x1 + 100) &&
+      !G.boxes.some(b => Math.abs(x - b.x) < 140) &&
       !G.specialTraps.some(t => Math.abs(x - t.x) < spacing);
     // 특수 함정 7종을 종류별 구역(slot)에 한 개씩 놓음. 구역 가운데에서 ±180 안 무작위 위치를 고르고, 막히면 10 단위로 훑음
     for (let i = 0; i < types.length; i++) {
@@ -171,8 +179,11 @@ export function setup() {
           if (available(candidate)) { x = candidate; break; }
         }
       }
-      // 앞의 간격 조건까지 꽉 찬 경우에도 종류별 함정은 모두 남김
-      if (x === null) x = slot;
+      // 간격 조건이 꽉 차도 상자와 겹치지 않을 때만 구역 가운데에 둠
+      if (x === null) {
+        if (G.boxes.some(b => Math.abs(slot - b.x) < 140)) continue;
+        x = slot;
+      }
       // 함정 한 개 추가: 북은 위·아래 절반 중 한쪽(half), 풍선은 폭 100, 선풍기·미끄럼·컨베이어는 76, 나머지는 36
       G.specialTraps.push({
         type, x, half: type === 'drum' ? Math.floor(R(0, 2)) : null,
@@ -181,6 +192,14 @@ export function setup() {
     }
   }
   G.specialTraps.sort((a, b) => a.x - b.x);
+  // 상자 열이 허들·물웅덩이·스프링·새 함정(앞뒤 90)이나 진흙 위에 있으면 비켜날 때까지 60씩 앞으로(최대 6번)
+  const busy = (x) => G.traps.some(t => Math.abs(t.x - x) < 90 || t.s && Math.abs(t.x - x) < 90 + G.GD * t.s) || G.springs.some(t => Math.abs(t.x - x) < 90) ||
+    G.specialTraps.some(t => Math.abs(t.x - x) < 90) || G.muds.some(z => x > z.x0 - 50 && x < z.x1 + 90);
+  for (const col of [...new Set(G.boxes.map(b => b.col))]) {
+    let dx = 0;
+    while (dx < 360 && (busy(col + dx) || busy(col + dx + 40))) dx += 60;
+    if (dx) for (const b of G.boxes) if (b.col === col) b.x += dx;
+  }
   // 참가자 객체 생성: 출발 자리(lanes)에 따라 레인 깊이를 정하고, 함정·아이템·배터리 등 상태 초기값을 넣음
   for (let i = 0; i < G.n; i++) {
     const s = G.lanes[i] ?? i,
