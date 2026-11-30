@@ -1321,15 +1321,6 @@ function newPlaceBg(th, now, top) {
       if (n) { c.fillStyle = '#ffd77e'; c.fillRect(x - 2, top - 30, 4, 2); }
     }
     if (n) for (let x = 18; x < G.W; x += 42) { c.fillStyle = '#ffe19a'; c.fillRect(x, top - 31, 3, 2); }
-    // 오리배는 V자 교각 사이의 물길을 따라 천천히 떠간다. 칸마다 hsh로 띄엄띄엄(약 45%)만 띄운다.
-    for (let i = Math.floor((pierOff - 100) / pierStep); i <= Math.ceil((pierOff + G.W + 100) / pierStep); i++) {
-      if (hsh(i * 13 + 5) < .55) continue;
-      const phase = ((now * 2 + hsh(i * 7) * 90) % 90), drift = phase < 45 ? phase : 90 - phase,
-        x = i * pierStep - pierOff + 145 - 5 + drift - 22, y = top - 12 + hsh(i * 11) * 4;
-      c.fillStyle = n ? '#e6e2d5' : '#fff'; c.beginPath(); c.ellipse(x, y, 12, 4, 0, 0, 7); c.fill();
-      c.fillStyle = n ? '#c8a95f' : '#f3bd3e'; c.beginPath(); c.arc(x + 1, y - 4, 4, Math.PI, 0); c.fill();
-      c.strokeStyle = n ? 'rgba(255,220,145,.45)' : 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(x - 14, y + 4); c.lineTo(x + 14, y + 4); c.stroke();
-    }
   }
 
   if (p !== 'hangang') { c.fillStyle = p === 'stone' ? (n ? '#223c32' : '#50733d') : (n ? '#193d50' : '#f1dfb4'); c.fillRect(0, top + 4, G.W, 26); }

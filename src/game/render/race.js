@@ -45,8 +45,8 @@ export function drawRace() {
   G.ctx.fillRect(0, 0, G.W, G.H);
   if (th.night) stars();
   cityBg(th);
-  // 도로: 도심은 아스팔트+흰 실선, 전통 마을은 흙길. 낮 도심·한강은 회색 허들 기둥과 구분되게 진하게/초록으로
-  G.ctx.fillStyle = th.place === 'busan' ? th.night ? '#655b4d' : '#c9ad78' : th.place === 'hangang' ? th.night ? '#435044' : '#6f9a52' : th.place === 'stone' ? th.night ? '#493d35' : '#98754f' : th.trad ? th.night ? '#6f6550' : '#cdb98f' : th.night ? '#4a5058' : '#646b73';
+  // 도로: 도심은 아스팔트+흰 실선, 전통 마을은 흙길. 낮 도심은 회색 허들 기둥과 구분되게 진한 아스팔트, 낮 한강은 주황 러닝트랙
+  G.ctx.fillStyle = th.place === 'busan' ? th.night ? '#655b4d' : '#c9ad78' : th.place === 'hangang' ? th.night ? '#435044' : '#c8673f' : th.place === 'stone' ? th.night ? '#493d35' : '#98754f' : th.trad ? th.night ? '#6f6550' : '#cdb98f' : th.night ? '#4a5058' : '#646b73';
   G.ctx.fillRect(0, GT, G.W, G.GD + 20);
   if (th.trad) {
     G.ctx.fillStyle = 'rgba(90,70,40,.3)';
