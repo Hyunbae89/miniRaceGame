@@ -2,7 +2,7 @@
 // 상태 초기화, 메인 루프, 입력 처리, UI로 상태 전달(push)을 맡는다.
 import { camDown, camMove, camUp, seek, updateCam } from "./camera.js";
 import { ACC_KEYS, COLORS, HINT, MAXN, NAMES, TITLES } from "./constants.js";
-import { exportGif, exportVideo, saveReady, shareReady } from "./export.js";
+import { exportGif, exportVideo, fileName, offer, saveReady, shareReady } from "./export.js";
 import { EV } from "./events.js";
 import { drawPerson } from "./render/character.js";
 import { podiumStep, podiumEnd } from "./render/podium.js";
@@ -358,6 +358,14 @@ export function createGame(cv, ui) {
       y = (e.clientY - b.top) * G.cv.height / b.height;
     // 아래쪽 인도의 개 산책 행인·강아지를 누르면 숨은 장면(카메라 조작보다 먼저)
     if (dogTap((e.clientX - b.left) * G.W / b.width, y)) return;
+    // 시상식 취재 카메라 렌즈를 누르면 지금 화면을 사진으로(보내기·저장 버튼으로 받음)
+    const px = (e.clientX - b.left) * G.W / b.width;
+    if (G.state === 'podium' && G.podCams && G.podCams.some(c => Math.hypot(c.x - px, c.y - y) < c.r + 8)) {
+      G.cv.toBlob(bl => bl && offer(bl, fileName('png', 'race-photo')), 'image/png');
+      G.snapT = .4;
+      sfx('pop');
+      return;
+    }
     // 준비 화면에서는 위쪽 지도만 끌어서 트랙을 둘러봄(놓은 자리에 머물고, 시작하면 카메라가 출발선으로 돌아감)
     if (!camOK() && !(G.state === 'idle' && y <= 46)) return;
     G.drag = y <= 46 ? 'map' : 'view';

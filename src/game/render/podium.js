@@ -3,9 +3,10 @@ import { COLORS } from "../constants.js";
 import { drawPerson } from "./character.js";
 import { bubble } from "./race.js";
 import { G } from "../state.js";
-import { VR, fitText, ink, rr, backOut, bounceOut, lerp } from "../util.js";
+import { VR, fitText, hsh, ink, rr, backOut, bounceOut, lerp } from "../util.js";
 // 시상식 색종이: 2.9초가 넘으면 매 프레임 3장씩 떨어뜨림
 export function podiumStep(dt) {
+  if (G.snapT > 0) G.snapT -= dt;
   if (G.pt > 2.9) for (let k = 0; k < 3; k++) G.conf.push({
     x: VR(0, G.W),
     y: -10,
@@ -335,6 +336,7 @@ export function drawPodium() {
     G.ctx.fillRect(-4, -2, 8, 4);
     G.ctx.restore();
   }
+  pressCams();
   // 응원 포커스: 1등 원함이면 1위, 꼴등 원함이면 꼴찌에게 컬러 조명, 나머지는 흑백
   // N등 원함: 2·3등은 그 시상대, 4등부터는 오른쪽에서 걸어 들어온 자리
   const nd = Math.min(150, G.W * .23);
@@ -347,6 +349,56 @@ export function drawPodium() {
   if (G.nthBub) bubble(G.nthBub.x, G.nthBub.y, G.nthBub.t);
   // 결과에서 고른 사람 강조(마지막에 그려 위에 보이게)
   podiumFocusMark();
+}
+// 취재 카메라: 시상식 2.4초부터 위쪽 빈 하늘(제목 양옆~아래)에 7대가 차례로 튀어나와, 저마다 다른 박자로 플래시를 터뜨림.
+// 위치·박자는 hsh·시간으로만 정해 경기 결과와 무관. 렌즈 위치는 G.podCams에 남겨 누르면 사진을 찍게 함(engine)
+const CAMS = 7;
+function pressCams() {
+  G.podCams = [];
+  const c = G.ctx, t0 = 2.4;
+  for (let k = 0; k < CAMS; k++) {
+    const a = G.pt - t0 - k * .18;
+    if (a <= 0) continue;
+    const s = bounceOut(Math.min(1, a / .45)),
+      x = G.W * (.08 + .84 * (k + .5) / CAMS) + (hsh(k * 3.1) - .5) * 30,
+      y = 92 + hsh(k * 7.3) * 46 + (k % 2 ? 18 : 0),
+      tilt = (hsh(k * 5.7) - .5) * .5;
+    c.save();
+    c.translate(x, y);
+    c.rotate(tilt);
+    c.scale(s, s);
+    // 몸체·셔터 단추·플래시 받침
+    c.fillStyle = '#2b2d42';
+    rr(-17, -11, 34, 23, 5);
+    c.fill();
+    c.fillRect(-12, -15, 10, 5);
+    c.fillStyle = '#e4572e';
+    c.fillRect(8, -14, 6, 3);
+    // 렌즈(누르는 곳): 회색 테 + 파란 유리 + 반짝임
+    c.fillStyle = '#8a97a3';
+    c.beginPath(); c.arc(0, 1, 9, 0, 7); c.fill();
+    c.fillStyle = '#1e3a5f';
+    c.beginPath(); c.arc(0, 1, 6.5, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.75)';
+    c.beginPath(); c.arc(-2.2, -1.4, 1.8, 0, 7); c.fill();
+    // 플래시: 카메라마다 1.6~2.8초 간격, 0.14초 동안 하얗게 번쩍
+    const per = 1.6 + hsh(k * 2.9) * 1.2, ph = (G.pt + hsh(k * 4.1) * per) % per;
+    if (a > .45 && ph < .14) {
+      const f = 1 - ph / .14;
+      const g = c.createRadialGradient(-7, -13, 0, -7, -13, 40 * f + 10);
+      g.addColorStop(0, 'rgba(255,255,255,.95)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(-7, -13, 40 * f + 10, 0, 7); c.fill();
+    }
+    c.restore();
+    G.podCams.push({ x, y: y + 1, r: 11 * s });
+  }
+  // 렌즈를 눌러 사진을 찍은 직후 화면 전체가 하얗게 번쩍했다 사라짐(0.4초)
+  if (G.snapT > 0) {
+    c.fillStyle = 'rgba(255,255,255,' + Math.min(.85, G.snapT * 2.2) + ')';
+    c.fillRect(0, 0, G.W, G.H);
+  }
 }
 // 최종 순위에서 고른 사람 강조(3초): 시상식에 서 있으면 머리 위 화살표, 아니면 가운데 위에 작은 카드
 function podiumFocusMark() {
