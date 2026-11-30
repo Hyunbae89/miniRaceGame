@@ -317,9 +317,9 @@ export function update(dt) {
         const late = r.x > TRACK - 1000,
           q = Math.random();
         r.mult = q < (late ? .45 : .35) ? R(1.3, 1.7) : q < .7 ? R(.5, .75) : R(.95, 1.15);
-        r.change = R(.6, 1.8) * (r.age === 'a' && r.mult > 1.2 ? 1.5 : 1);
-        // 아이템전은 아이템이 속도 변화를 맡으므로 질주·지침 없이 보통 속도(난수는 똑같이 써서 다른 계산 순서는 그대로)
-        if (G.mode === 'item') r.mult = 1;
+        r.change = R(.6, 1.8) * (r.age === 'a' && r.mult > 1.2 ? 1.7 : 1);
+        // 아이템전은 아이템이 속도 변화를 맡으므로 질주·지침 없이 보통 속도(성인은 질주 대신 1.04배). 난수는 똑같이 써서 다른 계산 순서는 그대로
+        if (G.mode === 'item') r.mult = r.age === 'a' ? 1.04 : 1;
       }
       const gap = lead - r.x;
       let m = r.mult + Math.min(gap / 450, 1) * .28 - (gap < 1 ? .08 : 0);

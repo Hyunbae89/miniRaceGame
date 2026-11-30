@@ -161,10 +161,15 @@ export function drawRace() {
       c.strokeStyle = '#8a365f'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(tx, laneY - 2, 12, 6, 0, 0, 7); c.stroke();
       c.strokeStyle = '#f4c430'; c.lineWidth = 3; c.beginPath(); c.moveTo(tx - 5, laneY - 20); c.lineTo(tx + 4, laneY - 7); c.moveTo(tx + 6, laneY - 20); c.lineTo(tx - 3, laneY - 7); c.stroke();
     } else if (t.type === 'trash') {
-      c.fillStyle = 'rgba(112,83,61,.2)'; c.beginPath(); c.ellipse(tx, laneY + 3, 25, 7, 0, 0, 7); c.fill();
-      for (let k = 0; k < 3; k++) { const x = tx - 12 + k * 12, y = laneY - (k % 2) * 3;
-        c.fillStyle = k % 2 ? '#777d80' : '#5f686b'; c.beginPath(); c.moveTo(x - 7, y - 9); c.quadraticCurveTo(x, y - 15, x + 7, y - 9); c.lineTo(x + 5, y + 2); c.quadraticCurveTo(x, y + 6, x - 5, y + 2); c.closePath(); c.fill();
-        c.strokeStyle = '#41494c'; c.lineWidth = 1; c.stroke();
+      // 쓰레기봉투 더미: 모든 레인에 봉투 두 개씩(효과가 전체 레인이므로 그림도 전체)
+      c.fillStyle = 'rgba(112,83,61,.16)'; rr(tx - 26, GT + 3, 52, G.GD + 14, 10); c.fill();
+      for (let k = 0; k < G.n; k++) {
+        const y0 = GT + 16 + (k + .62) * (G.GD + 20) / G.n;
+        for (let j = 0; j < 2; j++) { const x = tx - 7 + j * 13 + (k % 2 ? 4 : -4), y = y0 - j * 2;
+          c.fillStyle = j ? '#777d80' : '#5f686b'; c.beginPath(); c.moveTo(x - 7, y - 9); c.quadraticCurveTo(x, y - 15, x + 7, y - 9); c.lineTo(x + 5, y + 2); c.quadraticCurveTo(x, y + 6, x - 5, y + 2); c.closePath(); c.fill();
+          c.strokeStyle = '#41494c'; c.lineWidth = 1; c.stroke();
+          c.strokeStyle = '#c9a227'; c.beginPath(); c.moveTo(x - 2, y - 13); c.lineTo(x + 2, y - 13); c.stroke();
+        }
       }
     } else if (t.type === 'conveyor') {
       c.fillStyle = '#454b53'; rr(tx - 38, GT + 3, 76, G.GD + 14, 8); c.fill();

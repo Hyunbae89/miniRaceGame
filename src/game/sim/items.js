@@ -18,9 +18,10 @@ export function useItem(r) {
   const k = r.item.k,
     it = ITEMS.find(i => i.k === k);
   if (it.m) {
-    r.veh = { k, t: it.t, total: it.t, m: it.m };
-    if (k === 'boots') r.boots = it.t;
-    if (k === 'balloon') { r.balloon = it.t; r.balloonUsed = false; }
+    const t = it.t;
+    r.veh = { k, t, total: t, m: it.m };
+    if (k === 'boots') r.boots = t;
+    if (k === 'balloon') { r.balloon = t; r.balloonUsed = false; }
     r.item = null;
     r.jt = -1;
     say(r, k === 'taxi' ? '택시 잡았다!' : k === 'coffee' ? '충전 완료!' : it.n + ' 탑승!');
