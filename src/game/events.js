@@ -43,12 +43,15 @@ export const EVENTS = [
   { id: 'autopilot', who: 'r', good: 1, dur: 2.2, spd: () => 1.4, lines: [[0, '경로 최적화. 자율 주행 시작']] },
   { id: 'wheels', who: 'r', good: 1, dur: 2.2, spd: () => 1.5, lines: [[0, '바퀴 모드로 변신!']] },
 ];
+// id로 이벤트를 바로 찾는 표(EVENTS를 id 기준으로 묶음)
 export const EV = Object.fromEntries(EVENTS.map(e => [e.id, e]));
 // 이 캐릭터에게 생길 수 있는 이벤트: 좋은 일 / 나쁜 일 각각 공통 + 자기 종류
 export function eventPool(age, good) {
   return EVENTS.filter(e => !!e.good === !!good && (e.who === 'all' || e.who === age));
 }
+// 이 캐릭터 종류(age)에 맞는 말이 있으면 그 말, 없으면 공통 말
 export const evLines = (e, r) => (e.linesBy && e.linesBy[r.age]) || e.lines;
+// 관중 말: 종류별 말 → 공통 말 순으로 고르고, 함수면 캐릭터를 넣어 계산
 export const evCrowd = (e, r) => {
   const c = (e.crowdBy && e.crowdBy[r.age]) || e.crowd;
   return typeof c === 'function' ? c(r) : c;

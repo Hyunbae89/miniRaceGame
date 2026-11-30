@@ -5,14 +5,18 @@ import { EV } from "../events.js";
 import { fk } from "./character.js";
 import { G } from "../state.js";
 import { rr } from "../util.js";
+// 0~1 진행도를 올라갔다 내려오는 반원 곡선으로 바꿈
 const s01 = q => Math.sin(Math.PI * Math.min(1, Math.max(0, q)));
+// 다리를 거의 모아 멈춰 선 자세
 const stopLegs = P => {
   P.legs = [{ t: -.05, k: .06 }, { t: .06, k: .08 }];
   P.lift = 0;
 };
+// 팔을 자연스럽게 내린 자세
 const restArms = P => {
   P.arms = [{ u: -.1, f: .25 }, { u: .12, f: .3 }];
 };
+// 점 목록으로 채워진 다각형을 그림
 function poly(pts) {
   G.ctx.beginPath();
   G.ctx.moveTo(pts[0][0], pts[0][1]);
@@ -28,8 +32,11 @@ export function evNoCane(id, q) {
 export function evPose(id, P, q, now) {
   const e = EV[id];
   if (!e) return null;
+  // 속도가 0인 순간(멈춤)에는 다리를 모음
   if (e.spd(q) === 0) stopLegs(P);
+  // 팔 자세를 (u 각도, f 굽힘) 꼴로 만드는 도우미
   const A = (u, f) => ({ u, f });
+  // 이벤트별 자세. break면 기본 자세 유지, return 값은 표정
   switch (id) {
     case 'leaves': if (q < .7) { stopLegs(P); P.arms = [A(2.3, 2.1), A(2.5, 2.2)]; P.lean = -.1; P.head = -.15 * Math.sin(now * 14); return 'x'; } break;
     case 'slip': if (q < .75) { const k = Math.min(1, q / .25), up = q > .5 ? (q - .5) / .25 : 0, d = k * (1 - up); stopLegs(P); P.legs = [{ t: -.9 * d, k: .2 }, { t: .9 * d, k: .2 }]; P.rot = -.9 * d; P.lift = -6 * d; P.arms = [A(2.4 * k, .3), A(-1.2 * k, .3)]; return 'x'; } break;
@@ -96,12 +103,15 @@ function toMouth(robo, a = .67) {
   G.ctx.translate(robo ? 2 : 6, robo ? -44 : -41);
   G.ctx.rotate(-a);
 }
+// 이벤트별 소품 그리기: 손·머리·몸에 붙여 그림. robo면 로봇 좌표를 씀
 export function evProp(id, P, q, now, r, robo) {
   const c = G.ctx;
+  // 이번 캐릭터의 어깨 위치(로봇·사람·여자 구분)를 정함
   SH = robo ? [1.5, -29] : [5 * (r.gender === 'f' ? .76 : 1), -30];
   c.lineCap = 'round';
   switch (id) {
     case 'idea':
+      // 아이디어 전구: 머리 위 노란 전구와 꼭지
       if (q < .45) inHead(P, robo, () => {
         const y = robo ? -67 : -59;
         c.fillStyle = '#ffd166';
@@ -135,6 +145,7 @@ export function evProp(id, P, q, now, r, robo) {
       break;
     case 'butterfly':
       if (q < .85) {
+        // 나비 위치와 날개 펼침(절댓값 사인으로 펄럭임)
         const bx = 22 + 6 * Math.sin(now * 3),
           by = -56 + 5 * Math.sin(now * 5),
           wv = Math.abs(Math.sin(now * 18));
@@ -145,6 +156,7 @@ export function evProp(id, P, q, now, r, robo) {
         c.fill();
       }
       break;
+    // 사탕: 손끝에 든 둥근 사탕과 막대
     case 'candy':
       if (q < .35) inHand(P, (hx, hy) => {
         c.fillStyle = '#ef6aa1';
@@ -169,6 +181,7 @@ export function evProp(id, P, q, now, r, robo) {
         c.fill();
       });
       break;
+    // 셀카: 손에 든 휴대폰 화면과 짧은 플래시 효과
     case 'selfie':
       if (q < .75) inHand(P, (hx, hy) => {
         c.fillStyle = '#1e2b33';
@@ -218,6 +231,7 @@ export function evProp(id, P, q, now, r, robo) {
         c.fill();
       });
       break;
+    // 떨어뜨리는 지팡이: 손 아래로 떨어지는 가로 막대(0.75 전까지)
     case 'dropcane':
       if (q < .75) {
         c.strokeStyle = '#6b4a2f';
@@ -229,6 +243,7 @@ export function evProp(id, P, q, now, r, robo) {
       }
       break;
     case 'glasses':
+      // 머리 위 안경 두 렌즈
       inHead(P, robo, () => {
         c.strokeStyle = '#1e2b33';
         c.lineWidth = .9;
@@ -238,6 +253,7 @@ export function evProp(id, P, q, now, r, robo) {
         c.stroke();
       });
       break;
+    // 왕년 자랑 막대: 손에서 위로 뻗은 지팡이
     case 'glory':
       inHand(P, (hx, hy) => {
         c.strokeStyle = '#6b4a2f';
@@ -264,6 +280,7 @@ export function evProp(id, P, q, now, r, robo) {
       }
       break;
     case 'bsod':
+      // 블루스크린 얼굴: 머리 화면을 파랗게 바꾸고 :( 표시
       if (q < .75) inHead(P, true, () => {
         c.fillStyle = '#1f5fd6';
         rr(-7, -51, 14, 11, 2);
@@ -275,6 +292,7 @@ export function evProp(id, P, q, now, r, robo) {
       });
       break;
     case 'wifi':
+      // 와이파이 신호 막대 세 개(약할 때 깜빡임)
       if (q < .75) inHead(P, true, () => {
         c.fillStyle = '#e4572e';
         for (let i = 0; i < 3; i++) {
@@ -285,6 +303,7 @@ export function evProp(id, P, q, now, r, robo) {
       });
       break;
     case 'turbo':
+      // 터보 불꽃: 등 뒤에서 흔들리는 노란 불꽃
       inLean(P, () => {
         const k = 10 + 5 * Math.sin(now * 40);
         c.fillStyle = '#ffb02e';
@@ -294,12 +313,14 @@ export function evProp(id, P, q, now, r, robo) {
       });
       break;
     case 'autopilot':
+      // 자율주행: 발밑에 깜빡이는 청록 원형 빛
       c.fillStyle = 'rgba(57,230,255,.5)';
       c.beginPath();
       c.ellipse(0, P.lift + 1, 10, 2, 0, 0, 7);
       c.fill();
       break;
     case 'wheels':
+      // 바퀴 모드: 발밑 두 바퀴가 돌아감
       for (const x of [-4, 5]) {
         c.fillStyle = '#2b2d42';
         c.beginPath();
@@ -320,6 +341,7 @@ export function evFx(id, px, py, q, now) {
   const c = G.ctx,
     sc = 1.1;
   if (id === 'leaves' && q < .85) {
+    // 낙엽 열두 장이 돌풍에 밀려 흩날림
     const C = ['#e4572e', '#f2b705', '#c0682f', '#a0522d', '#e8a33d'];
     for (let i = 0; i < 12; i++) {
       const u = (q * 1.3 + i * .083) % 1,
@@ -336,6 +358,7 @@ export function evFx(id, px, py, q, now) {
       c.restore();
     }
   } else if (id === 'wind' || id === 'tailwind') {
+    // 뒷바람이면 뒤에서 앞으로, 맞바람이면 앞에서 뒤로 흰 선이 흘러감
     const back = id === 'tailwind';
     c.strokeStyle = 'rgba(255,255,255,.9)';
     c.lineWidth = 2;
@@ -361,12 +384,14 @@ export function bubble(x, y, s, al, crowd) {
   const w = c.measureText(s).width + 14,
     h = 22,
     bx = Math.max(4, Math.min(G.W - w - 4, x - w / 2));
+  // 관중 말은 노란 배경, 일반 말은 흰 배경
   c.fillStyle = crowd ? '#fff3c4' : 'rgba(255,255,255,.96)';
   c.strokeStyle = 'rgba(30,43,51,.3)';
   c.lineWidth = 1;
   rr(bx, y - h, w, h, 7);
   c.fill();
   c.stroke();
+  // 말풍선 꼬리 삼각형(아래 중앙)
   c.beginPath();
   c.moveTo(x - 5, y - 1);
   c.lineTo(x, y + 6);

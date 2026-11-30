@@ -2,6 +2,7 @@
 import { BUSAN_BANNERS, BUSAN_SIGNS, COLORS, GT, HAIR, OFF, SHOPC, SHOPS, SIGNS, SKIN, TRACK, TRAD_BANNERS, TRAD_SIGNS } from "../constants.js";
 import { G } from "../state.js";
 import { hsh, rr } from "../util.js";
+// 지금 맵(G.mapId)의 밤 여부, 전통 마을 여부, 장소 이름을 한 번에 구함
 export function TH() {
   return {
     night: G.mapId.endsWith('night'),
@@ -9,6 +10,7 @@ export function TH() {
     place: G.mapId.split('-')[0]
   };
 }
+// 밤하늘: 별 70개를 해시 위치에 찍고 반짝이게 하며, 오른쪽 위에 달을 그림
 export function stars() {
   const now = performance.now() / 1000;
   G.ctx.fillStyle = '#fff';
@@ -18,6 +20,7 @@ export function stars() {
     G.ctx.fillRect(hsh(k * 3.1) * G.W, hsh(k * 7.7) * (GT - 70), s, s);
   }
   G.ctx.globalAlpha = 1;
+  // 달: 후광 원, 달 원, 그림자 원을 겹쳐 초승달처럼 보이게 함
   const mx = G.W * .8,
     my = 62;
   G.ctx.fillStyle = 'rgba(255,246,216,.18)';
@@ -49,6 +52,7 @@ export function ridge(par, seed, base, amp, col, rocky) {
   G.ctx.closePath();
   G.ctx.fill();
 }
+// 건물 줄(시차 par로 천천히 움직임). 높이·창문·간판을 번호 해시로 고정해 매 프레임 같은 모양
 export function skyline(par, seed, base, minH, maxH, col, win, winP, signs, night) {
   const off = G.camX * par,
     step = 46,
@@ -60,6 +64,7 @@ export function skyline(par, seed, base, minH, maxH, col, win, winP, signs, nigh
       x = i * step - off;
     G.ctx.fillStyle = col;
     G.ctx.fillRect(x, base - bh, w, bh);
+    // 일부 건물 위에 안테나 막대(밤에는 빨간 경고등)
     if (hsh(i * 11 + seed) > .7) {
       G.ctx.fillRect(x + w / 2 - 1, base - bh - 10, 2, 10);
       if (night) {
@@ -69,6 +74,7 @@ export function skyline(par, seed, base, minH, maxH, col, win, winP, signs, nigh
       }
     }
     G.ctx.fillStyle = win;
+    // 창문 격자(해시로 켜진 창과 꺼진 창을 정함)
     for (let wy = 6; wy < bh - 10; wy += 9) for (let wx = 4; wx < w - 6; wx += 8) if (hsh(i * 31 + wy * 1.7 + wx * .37 + seed) > winP) G.ctx.fillRect(x + wx, base - bh + wy, 4, 5);
     // 한글 간판
     if (signs && hsh(i * 41 + seed) > .5 && bh > 40) {
@@ -123,6 +129,7 @@ export function namsanTower(x, base, scale, night) {
   // 전망대 위 짧고 굵은 안테나 받침과 가는 안테나
   c.strokeStyle = outline; c.lineWidth = 3*s; c.beginPath(); c.moveTo(x, base - 103*s); c.lineTo(x, base - 112*s); c.stroke();
   c.strokeStyle = night ? '#e2a3a0' : '#d66a55'; c.lineWidth = 1.3*s; c.beginPath(); c.moveTo(x, base - 112*s); c.lineTo(x, base - 132*s); c.stroke();
+  // 밤: 탑 주변 따뜻한 빛 번짐과 깜빡이는 빨간 불
   if (night) {
     c.save(); c.globalCompositeOperation = 'lighter';
     const g = c.createRadialGradient(x, base - 94*s, 3*s, x, base - 94*s, 27*s);
@@ -133,6 +140,7 @@ export function namsanTower(x, base, scale, night) {
   }
   c.restore();
 }
+// 남산 언덕 곡선과 그 위의 남산타워
 function namsanLandmark(x, base, night) {
   const c = G.ctx;
   c.fillStyle = night ? '#1a2a3c' : '#7fa87a';
@@ -142,6 +150,7 @@ function namsanLandmark(x, base, night) {
   c.fill();
   namsanTower(x, base - 74, 1, night);
 }
+// 한강 공원 쪽 낮은 언덕(남산 축소판)과 작은 타워
 function hangangNamsanLandmark(x, base, night) {
   const c = G.ctx;
   c.fillStyle = night ? '#172c32' : '#294f39';
@@ -149,6 +158,7 @@ function hangangNamsanLandmark(x, base, night) {
   c.moveTo(x - 280, base);
   c.bezierCurveTo(x - 187, base - 145, x + 187, base - 145, x + 280, base);
   c.fill();
+  // 언덕 위 기둥 두 개(가로 막대 포함)
   for (const dx of [-72, 76]) {
     c.strokeStyle = night ? '#b9c3bf' : '#d8ded4'; c.lineWidth = 1.2;
     c.beginPath(); c.moveTo(x + dx, base - 78); c.lineTo(x + dx, base - 107); c.moveTo(x + dx - 3, base - 98); c.lineTo(x + dx + 3, base - 98); c.stroke();
@@ -163,6 +173,7 @@ export function landmarks(par, base, night, phase) {
     i0 = Math.floor((off - 250) / sp),
     i1 = Math.ceil((off + G.W + 250) / sp),
     now = performance.now() / 1000;
+  // 화면에 보이는 구간만 번호 순으로 그림(세 랜드마크가 번갈아 나옴)
   for (let i = i0; i <= i1; i++) {
     const kind = (i % 3 + 3) % 3,
       x = i * sp + 260 - off;
@@ -175,6 +186,7 @@ export function landmarks(par, base, night, phase) {
       G.ctx.fillText('N서울타워', x, top - 108);
     }
     if (phase === 1 && kind === 1) {
+      // 롯데월드타워: 뾰족한 실루엣, 꼭대기 안테나, 밤에는 창 줄무늬
       G.ctx.fillStyle = night ? '#33435f' : '#c9d6df';
       G.ctx.beginPath();
       G.ctx.moveTo(x - 18, base);
@@ -202,6 +214,7 @@ export function landmarks(par, base, night, phase) {
       G.ctx.fillText('롯데월드타워', x, base - 210);
     }
     if (phase === 1 && kind === 2) {
+      // 63빌딩: 금색 그라데이션 몸통과 가로 줄
       const g = G.ctx.createLinearGradient(x - 18, 0, x + 18, 0);
       g.addColorStop(0, night ? '#6b5320' : '#f0c766');
       g.addColorStop(1, night ? '#3d2f12' : '#b9832a');
@@ -253,13 +266,16 @@ export function roof(x, top, w, col) {
   }
   G.ctx.stroke();
 }
+// 한옥 한 채: 벽, 기둥, 격자 창, 기와지붕 순으로 그림
 export function hanok(x, base, w, night, i) {
   const h = 30,
     top = base - h;
   G.ctx.fillStyle = night ? '#3a3a44' : '#f3ecdc';
   G.ctx.fillRect(x, top, w, h);
   G.ctx.fillStyle = night ? '#2a221c' : '#7a5536';
+  // 기둥 다섯 개
   for (let k = 0; k <= 4; k++) G.ctx.fillRect(x + k * (w - 4) / 4, top, 4, h);
+  // 창 네 칸(격자 무늬, 밤에는 몇 칸만 불을 켬)
   for (let k = 0; k < 4; k++) {
     const wx = x + 6 + k * (w - 4) / 4,
       ww = (w - 4) / 4 - 8;
@@ -280,6 +296,7 @@ export function hanok(x, base, w, night, i) {
   G.ctx.fillRect(x - 4, top - 3, w + 8, 3);
   roof(x, top - 3, w, night ? '#1c1f26' : '#4a4f57');
 }
+// 궁궐 대문(광화문 모양): 성벽 줄, 문, 기둥, 두 겹 기와, 현판 순
 export function palaceGate(x, base, night) {
   const w = 160;
   G.ctx.fillStyle = night ? '#4a4a52' : '#b9b2a5';
@@ -300,6 +317,7 @@ export function palaceGate(x, base, night) {
   G.ctx.lineTo(x + w / 2 + 16, base);
   G.ctx.fill();
   G.ctx.fillStyle = night ? '#6b1f1f' : '#b23a2b';
+  // 붉은 기둥 일곱 개
   for (let k = 0; k < 7; k++) G.ctx.fillRect(x + 18 + k * 20, base - 56, 5, 22);
   G.ctx.fillStyle = night ? '#1f4a3c' : '#3e8e6e';
   G.ctx.fillRect(x + 10, base - 60, w - 20, 5);
@@ -332,6 +350,7 @@ export function palaceGate(x, base, night) {
     G.ctx.fillRect(x - 40, base - 150, w + 80, 150);
   }
 }
+// 둥근 나무 한 그루(기둥과 세 덩이 잎)
 export function tree(x, y) {
   G.ctx.fillStyle = '#7a5536';
   G.ctx.fillRect(x - 3, y - 24, 6, 24);
@@ -346,6 +365,7 @@ export function tree(x, y) {
   G.ctx.arc(x - 5, y - 42, 6, 0, 7);
   G.ctx.fill();
 }
+// 소나무 한 그루. i로 기울기가 정해짐
 export function pine(x, y, i) {
   const lean = (hsh(i * 5) - .5) * 10;
   G.ctx.strokeStyle = '#8a4b2f';
@@ -373,13 +393,16 @@ export function spectator(x, y, i, now, trad, night, pose, hold, place) {
     c = COLORS[Math.floor(hsh(i * 5) * COLORS.length)],
     sk = SKIN[Math.floor(hsh(i * 9) * SKIN.length)],
     hr = HAIR[Math.floor(hsh(i * 19) * HAIR.length)];
+  // 자세가 없으면 밤이거나 해시가 높은 사람은 흔들기, 나머지는 내리기
   pose = pose || (night || hsh(i * 17) > .4 ? 'wave' : 'down');
+  // 팔 흔들림 값(시간과 번호로 계산, 밤에는 더 빠름)
   const a = Math.sin(now * (night ? 5 : 7) + i * 1.3);
   let hand = null;
   G.ctx.strokeStyle = sk;
   G.ctx.lineWidth = 2.2 * s;
   G.ctx.lineCap = 'round';
   G.ctx.beginPath();
+  // 팔 자세: 현수막 막대 잡기 / 흔들기 / 내리기 중 하나
   if (pose === 'hold') {
     G.ctx.moveTo(x - 3 * s, y - 12 * s);
     G.ctx.lineTo(hold.px, hold.y1);
@@ -400,9 +423,11 @@ export function spectator(x, y, i, now, trad, night, pose, hold, place) {
     G.ctx.lineTo(x + 5 * s, y - 5 * s);
   }
   G.ctx.stroke();
+  // 몸통(옷 색 사각형)
   G.ctx.fillStyle = c;
   rr(x - 4 * s, y - 14 * s, 8 * s, 14 * s, 3 * s);
   G.ctx.fill();
+  // 얼굴과 머리카락
   G.ctx.fillStyle = sk;
   G.ctx.beginPath();
   G.ctx.arc(x, y - 18 * s, 4.2 * s, 0, 7);
@@ -411,6 +436,7 @@ export function spectator(x, y, i, now, trad, night, pose, hold, place) {
   G.ctx.beginPath();
   G.ctx.arc(x, y - 18.6 * s, 4.4 * s, Math.PI, 0);
   G.ctx.fill();
+  // 전통 마을에서는 일부 사람이 검은 갓을 씀
   if (trad && hsh(i * 29) > .72) {
     G.ctx.fillStyle = '#15161c';
     G.ctx.beginPath();
@@ -465,6 +491,7 @@ export function bannerPair(x1, minSpan, maxSpan, y, i, now, trad, night, place) 
     r = x2 - gap,
     g1 = y - 27 * s + bob,
     g2 = y - 18 * s + bob;
+  // 현수막을 잡은 두 사람을 양 끝에 그림
   spectator(x1, y, i, now, trad, night, 'hold', { px: l, y1: g1, y2: g2 });
   spectator(x2, y, i + 1, now, trad, night, 'hold', { px: r, y1: g1, y2: g2 });
   // 천(아래 가장자리가 살짝 처짐)
@@ -477,9 +504,11 @@ export function bannerPair(x1, minSpan, maxSpan, y, i, now, trad, night, place) 
   G.ctx.quadraticCurveTo((l + r) / 2, top + h + sag, l, top + h);
   G.ctx.closePath();
   G.ctx.fill();
+  // 천 테두리는 구경꾼 색 중 하나
   G.ctx.strokeStyle = COLORS[(i * 3 % COLORS.length + COLORS.length) % COLORS.length];
   G.ctx.lineWidth = 2;
   G.ctx.stroke();
+  // 현수막 글자(붉은색)
   G.ctx.fillStyle = '#c0392b';
   G.ctx.font = 'bold ' + fs + 'px Jua,sans-serif';
   G.ctx.textAlign = 'center';
@@ -537,6 +566,7 @@ export function dogState(k) {
   if (!G.dogs) G.dogs = [];
   return G.dogs[k] || (G.dogs[k] = { st: 'walk', taps: 0, ox: 0, dx: 24, t: 0, say: '', sayT: 0 });
 }
+// k번 행인의 기준 x(시간과 카메라에 따라 움직임)
 export const walkerBase = k => 350 + k * 1700 + G.clock * 26 - G.camX + OFF;
 // 캔버스 좌표(x, y) 누름 처리. 처리했으면 true(카메라 조작 대신)
 export function dogTap(x, y) {
@@ -572,9 +602,11 @@ export function dogWalk(k, now) {
     dt = G.fdt || 0,
     still = G.state === 'run' ? 26 * dt : 0;
   D.sayT -= dt;
+  // 산책 중: 행인과 강아지가 함께 걸어감
   if (D.st === 'walk') {
     if (b + D.ox > -60 && b + D.ox < G.W + 60) walker(b + D.ox, y, k, now);
   } else if (D.st === 'loose') {
+    // 도망 중: 강아지는 달아나고 주인은 쫓아감
     D.t += dt;
     D.dx += 140 * dt;
     if (D.t > .6) D.ox += 90 * dt;
@@ -673,6 +705,7 @@ function walkDog(dx, y, k, now, run) {
     G.ctx.fillRect(dx + 9, y - 8 - b, 1.6, 2);
   }
 }
+// 걸어가는 행인 한 명과 옆에서 따라가는 강아지를 그림(목줄 포함)
 export function walker(x, y, k, now) {
   const ph = now * 6 + k,
     sw = Math.sin(ph),
@@ -737,11 +770,13 @@ export function walker(x, y, k, now) {
   G.ctx.stroke();
 }
 // 밤 조명: 도심은 가로등, 전통 마을은 청사초롱. 같은 위치로 도로에 빛 웅덩이를 그림
+// 간격 spacing마다 화면에 보이는 등불 위치를 cb에 넘김
 export function lampXs(spacing, offset, cb) {
   const a = Math.floor((G.camX - OFF - offset - 100) / spacing),
     b = Math.ceil((G.camX - OFF - offset + G.W + 100) / spacing);
   for (let i = a; i <= b; i++) cb(i * spacing + offset - G.camX + OFF, i);
 }
+// 지름 r의 방사형 빛 번짐을 (x,y)에 그림
 export function glow(x, y, r, c) {
   const g = G.ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, c);
@@ -781,6 +816,7 @@ export function nightLights(th) {
     G.ctx.fill();
   });
 }
+// 밤: 도로 위 가로등 빛 웅덩이를 납작하게 그림
 export function roadPools(th) {
   const sp = th.trad ? 150 : 200,
     of = th.trad ? 48 : 112;
@@ -795,6 +831,7 @@ export function roadPools(th) {
 // 밤 폭죽: 시간만으로 위치·색·크기를 계산(게임 난수를 쓰지 않아 레이스 결과에 영향 없음).
 // 0.55초마다 한 발 후보(약 35%는 건너뜀). 꼬리를 끌며 0.6초 올라가 터지고, 1.6초 동안 퍼지며 떨어지다 사라짐
 const FW = ['#ff5a5f', '#ffd166', '#4cc9f0', '#b388ff', '#7dff6b', '#ff9f1c', '#ff4fd8'];
+// 지금 시각에 보이는 폭죽 한 프레임을 그림
 export function fireworks(now) {
   const step = .55,
     rise = .6,
@@ -804,6 +841,7 @@ export function fireworks(now) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.lineCap = 'round';
+  // 지금 보일 수 있는 폭죽 후보를 차례로 확인
   for (let k = k1 - Math.ceil((rise + life) / step) - 1; k <= k1; k++) {
     if (hsh(k * 11 + 3) < .35) continue;
     const age = now - (k * step + hsh(k * 5) * step);
@@ -812,6 +850,7 @@ export function fireworks(now) {
       cy = 38 + hsh(k * 17) * 72,
       col = FW[Math.floor(hsh(k * 19) * FW.length)],
       col2 = FW[Math.floor(hsh(k * 23) * FW.length)];
+    // 올라가는 중: 꼬리 선만 그림
     if (age < rise) {
       const q = age / rise,
         y = GT - 30 - (GT - 30 - cy) * (1 - (1 - q) * (1 - q));
@@ -828,6 +867,7 @@ export function fireworks(now) {
       R = (46 + hsh(k * 29) * 32) * (1 - Math.pow(1 - Math.min(1, a * 1.7), 3)),
       drop = 24 * a * a,
       n = 22;
+    // 터지는 순간: 밝은 중심 원
     if (a < .1) {
       c.globalAlpha = .5 * (1 - a / .1);
       c.fillStyle = col;
@@ -835,6 +875,7 @@ export function fireworks(now) {
       c.arc(cx, cy, 16, 0, 7);
       c.fill();
     }
+    // 불꽃 줄(n개가 바깥으로 퍼지며 떨어짐)
     c.globalAlpha = Math.max(0, 1 - a);
     c.lineWidth = 2;
     for (let j = 0; j < n; j++) {
@@ -861,6 +902,7 @@ function nightShade(top, a) {
   G.ctx.fillStyle = 'rgba(8,14,38,' + a + ')';
   G.ctx.fillRect(0, top, G.W, GT - top);
 }
+// 도심·전통 마을 배경 한 프레임: 하늘·건물·인도·구경꾼·현수막·강아지 순으로 그림. 부산·한강·쥬라기는 newPlaceBg로 넘김
 export function cityBg(th) {
   const now = performance.now() / 1000,
     top = GT - 30,
@@ -869,8 +911,10 @@ export function cityBg(th) {
     newPlaceBg(th, now, top);
     return;
   }
+  // 밤에는 건물 뒤에서 폭죽을 쏨
   if (n8) fireworks(now);
   if (th.trad) {
+    // 전통 마을: 뒤쪽 산 능선 두 겹
     ridge(.05, 1, top + 4, 120, n8 ? '#2a3650' : '#aebccb', true);
     ridge(.1, 5, top + 4, 80, n8 ? '#1f2a3d' : '#8fa79f', true);
     // 한옥 마을 + 일정 간격 궁궐 대문
@@ -883,6 +927,7 @@ export function cityBg(th) {
       if ((i % 7 + 7) % 7 === 3) palaceGate(x - 20, top, n8);else if ((i % 7 + 7) % 7 !== 4) hanok(x, top, 96 + hsh(i) * 10, n8, i);
     }
   } else {
+    // 도심: 랜드마크와 건물 줄을 시차를 두고 두 겹으로 그림
     landmarks(.08, top, n8, 0);
     skyline(.14, 1, top, 50, 140, n8 ? '#26344f' : '#b9c9d6', n8 ? '#ffd76a' : 'rgba(255,255,255,.55)', n8 ? .55 : .45, false, n8);
     landmarks(.14, top, n8, 1);
@@ -955,6 +1000,7 @@ export function cityBg(th) {
   }
 }
 
+// 용암 방울: 분화구에서 튀어 올라 떨어지는 빛 알갱이(5.2초 주기)
 function drawLava(c, x, craterY, i, now) {
   const cycle = 5.2, phase = ((now + i * 1.37) % cycle + cycle) % cycle;
   if (phase > 1.45) return;
@@ -972,8 +1018,10 @@ function drawLava(c, x, craterY, i, now) {
   c.restore();
 }
 
+// 공룡 말풍선 대사(달릴 때·기다릴 때)
 const DINO_LINES = ['나도 열심히 해서 참가할 거야!', '으쌰으쌰!', '돌멩이쯤이야!', '기다려, 나도 간다~', '공룡도 달릴 줄 안다구!', '헥헥… 그래도 안 멈춰!'];
 const DINO_WAIT_LINES = ['나도 달릴 거야!', '준비됐지?'];
+// 말풍선 하나를 머리 위(headY)에 그림. 꼬리는 x 쪽을 가리킴
 function dinoBubble(x, headY, text) {
   const c = G.ctx;
   c.save();
@@ -1005,12 +1053,14 @@ function dinoBubble(x, headY, text) {
   c.restore();
 }
 
+// 쥬라기섬 공룡 주자: 출발 → 몸 돌리기 → 달리기 → 헐떡임 → 결승 상태를 시간으로 진행하며 그림
 function drawStoneDino(now, gy) {
   const c = G.ctx, startX = 260, dt = G.fdt || 0;
   const dino = G.dino || (G.dino = { state: 'wait', x: startX, waitT: 0, runT: 0, pantIn: 9, pantT: 0, jumpT: 0, turnT: 0 });
   const active = G.state === 'run' || G.state === 'replay';
   let startAt = null;
 
+  // 레이스 중: 선두가 시작 지점(startX)에 닿으면 몸을 돌리기 시작
   if (G.state === 'run') {
     const lead = G.racers.reduce((x, r) => Math.max(x, r.x), 0);
     if (dino.state === 'wait' && lead >= startX) {
@@ -1019,6 +1069,7 @@ function drawStoneDino(now, gy) {
       dino.x = startX;
     }
   } else if (G.state === 'replay') {
+    // 리플레이: 공룡 출발 시각을 프레임에서 찾고, 되감기면 처음부터 다시 시작
     const frames = G.frames || [];
     const first = frames.find(f => f.t >= 0 && f.r.some(r => r.x >= startX));
     startAt = first ? first.t : Infinity;
@@ -1037,6 +1088,7 @@ function drawStoneDino(now, gy) {
     }
   }
 
+  // 대기·몸 돌리기 시간 진행
   if (active && dino.state === 'wait') dino.waitT = (dino.waitT || 0) + dt;
   if (active && dino.state === 'turn') {
     dino.turnT += dt;
@@ -1045,10 +1097,12 @@ function drawStoneDino(now, gy) {
       dino.turnT = .24;
     }
   }
+  // 지금 상태 플래그(돌기·헐떡임·달리기)
   const turning = active && dino.state === 'turn';
   const panting = active && dino.state === 'pant';
   const running = active && (dino.state === 'run' || panting);
   if (active && dino.state === 'finish') dino.finishT = Math.max(0, (dino.finishT || 0) - dt);
+  // 달리는 중: 주기적으로 헐떡이고, 화면 30~70% 사이를 오가다 결승 처리
   if (running) {
     if (panting) {
       dino.pantT -= dt;
@@ -1087,6 +1141,7 @@ function drawStoneDino(now, gy) {
     }
   }
 
+  // 몸 위치, 점프 높이, 숨 고르기 흔들림, 걸음 흔들림을 계산
   const wx = dino.x || startX;
   const finished = dino.state === 'finish';
   const dx = wx - G.camX + OFF;
@@ -1097,20 +1152,31 @@ function drawStoneDino(now, gy) {
   const heave = panting ? Math.sin((1.6 - dino.pantT) * 10) * 2.4 : 0;
   const bob = walking ? (jump ? 0 : Math.abs(Math.sin(run)) * 1.2) : Math.sin(idleNow * 2.2) * 1.2 + heave;
   const y = gy - jump;
+  // 발밑 그림자
   c.fillStyle = 'rgba(60,40,20,.22)'; c.beginPath(); c.ellipse(dx, gy + 3, 14 - jump / 5, 3, 0, 0, 7); c.fill();
+  // 공룡 몸: 대기 중에는 왼쪽을 보고, 돌아서 달릴 때는 오른쪽을 봄
   c.save(); c.translate(dx, y - bob);
   // The character faces left while waiting and right after turning to run.
   if (dino.state === 'wait') c.scale(-1, 1);
+  // 등의 주황 가시
   c.fillStyle = '#e8913a';
   for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-14 + k * 6, -19 + k * .5); c.lineTo(-11 + k * 6, -25 + k * .5); c.lineTo(-8 + k * 6, -19 + k * .5); c.fill(); }
+  // 다리 두 개(달릴 때 교대로 흔듦)
   c.strokeStyle = '#3fae8e'; c.lineWidth = 5; c.lineCap = 'round';
   for (const [lx, ph] of [[-5, 0], [4, Math.PI]]) { const sw = walking ? (jump ? .5 : Math.sin(run + ph)) : panting ? Math.sin(now * 8 + ph) * .35 : 0; c.beginPath(); c.moveTo(lx, -6); c.lineTo(lx + sw * 4, 0); c.stroke(); }
+  // 꼬리
   c.fillStyle = '#3fae8e'; c.beginPath(); c.moveTo(-12, -12); c.quadraticCurveTo(-26, -12, -30, -4 + Math.sin(run) * 2); c.quadraticCurveTo(-22, -6, -10, -6); c.fill();
+  // 몸통과 배
   c.beginPath(); c.ellipse(-2, -12, 13, 9, 0, 0, 7); c.fill(); c.fillStyle = '#f4e7c4'; c.beginPath(); c.ellipse(1, -9, 8, 5.5, 0, 0, 7); c.fill();
+  // 머리와 주둥이
   c.fillStyle = '#3fae8e'; c.beginPath(); c.ellipse(11, -24, 9, 7.5, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(16, -21, 6, 4, 0, 0, 7); c.fill();
+  // 팔
   c.strokeStyle = '#3fae8e'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(7, -12); c.lineTo(11, -9 + (jump ? -3 : 0)); c.stroke();
+  // 눈
   c.fillStyle = '#fff'; c.beginPath(); c.arc(12, -26, 2.6, 0, 7); c.fill(); c.fillStyle = '#10202a'; c.beginPath(); c.arc(12.8, -26, 1.4, 0, 7); c.fill();
+  // 입 웃음
   c.strokeStyle = '#10202a'; c.lineWidth = 1; c.beginPath(); c.arc(16, -21.5, 2.6, .1 * Math.PI, .8 * Math.PI); c.stroke();
+  // 헐떡일 때: 혀와 땀방울
   if (panting) {
     c.fillStyle = '#ef7183'; c.beginPath(); c.ellipse(20, -18, 2.2, 4.2, -.35, 0, 7); c.fill();
     c.fillStyle = 'rgba(120,210,255,.85)';
@@ -1118,6 +1184,7 @@ function drawStoneDino(now, gy) {
   }
   c.fillStyle = 'rgba(255,140,120,.5)'; c.beginPath(); c.arc(9, -21, 1.6, 0, 7); c.fill(); c.restore();
 
+  // 말풍선: 결승 후 → 헐떡임 → 달리기 → 기다리기 순서로 고름
   if (finished) {
     if (dino.finishT > 0) dinoBubble(dx, y - bob - 32, dino.line);
   } else if (panting) {
@@ -1131,12 +1198,15 @@ function drawStoneDino(now, gy) {
   }
 }
 
+// 쥬라기섬 배경: 하늘, 화산, 나무, 땅, 관중, 공룡 주자 순으로 그림. 움직임은 모두 시간과 카메라로만 계산
 function stoneMap(th, now, top) {
   const c = G.ctx, n = th.night, gy = GT, cam = G.camX - OFF;
   const tile = (par, gap, fn) => { const o = cam * par, a = Math.floor((o - 200) / gap), b = Math.ceil((o + G.W + 200) / gap); for (let i = a; i <= b; i++) fn(i * gap - o + OFF, i); };
+  // 하늘 그라데이션
   const sky = c.createLinearGradient(0, 0, 0, gy);
   sky.addColorStop(0, n ? '#26383b' : '#f5c58a'); sky.addColorStop(1, n ? '#43564d' : '#fbe6c4');
   c.fillStyle = sky; c.fillRect(0, 0, G.W, G.H);
+  // 뒤쪽 바위 띠(두 단)
   c.fillStyle = n ? '#55483d' : '#a9855c'; c.fillRect(0, gy - 38, G.W, 10);
   c.fillStyle = n ? '#78604a' : '#c29a69'; c.fillRect(0, gy - 38, G.W, 3);
   // Reference volcano, smoke, and distant long-neck dinosaurs.
@@ -1151,15 +1221,22 @@ function stoneMap(th, now, top) {
   for(let k=0;k<3;k++){const bx=((k*330-cam*.25+now*50)%(G.W+100)+G.W+100)%(G.W+100)-50,by=34+k*18,f=Math.sin(now*6+k)*6;c.fillStyle='#7a5a48';c.beginPath();c.moveTo(bx-14,by-f);c.lineTo(bx,by);c.lineTo(bx+14,by-f);c.lineTo(bx+4,by+3);c.lineTo(bx-4,by+3);c.closePath();c.fill();c.beginPath();c.moveTo(bx+3,by);c.lineTo(bx+10,by-2);c.lineTo(bx+3,by+2);c.fill();}
   // Reference ferns, palm-like trees, rocks, and ground.
   tile(.6,110,(x,i)=>{const k=i%3;if(k===0){c.strokeStyle='#7a5a3a';c.lineWidth=3;c.beginPath();c.moveTo(x,gy-6);c.quadraticCurveTo(x+4,gy-30,x,gy-52);c.stroke();c.fillStyle='#4f8f3a';for(let a=0;a<5;a++){const ang=-2.6+a*.55;c.save();c.translate(x,gy-52);c.rotate(ang);c.beginPath();c.ellipse(12,0,13,3.2,0,0,7);c.fill();c.restore();}}else if(k===1){c.fillStyle='#5aa04a';for(let a=-3;a<=3;a++){c.save();c.translate(x,gy-6);c.rotate(a*.32);c.beginPath();c.ellipse(0,-12,2.4,12,0,0,7);c.fill();c.restore();}}else{c.fillStyle='#9a8a7a';c.beginPath();c.ellipse(x,gy-10,16,10,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(x-4,gy-14,6,3,0,0,7);c.fill();}});
+  // 땅과 흙 자국
   c.fillStyle='#c9a26b';c.fillRect(0,gy-6,G.W,G.H-gy+6);c.fillStyle='#b48a55';tile(1,90,(x,i)=>{c.beginPath();c.ellipse(x,gy+8+((i*3)%3)*6,6+3*hsh(i),2,0,0,7);c.fill();});
+  // 작은 돌멩이
   tile(1,260,(x)=>{c.fillStyle='#8a7a6a';c.beginPath();c.ellipse(x,gy+1,7,5,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(x-2,gy-1,3,1.6,0,0,7);c.fill();});
   // Race participant dino on the upper sidewalk, positioned in world space.
   drawStoneDino(now, gy);
+  // 흰 차선 표식(가로 막대와 양 끝 점)
   tile(1,300,(x,i)=>{if(hsh(i*4)<.5)return;c.strokeStyle='#f4efe4';c.lineWidth=2.4;c.beginPath();c.moveTo(x-6,gy+10);c.lineTo(x+6,gy+10);c.stroke();c.fillStyle='#f4efe4';for(const side of[-1,1]){c.beginPath();c.arc(x+side*6,gy+8.8,1.6,0,7);c.arc(x+side*6,gy+11.2,1.6,0,7);c.fill();}});
+  // 구경꾼 배치(72 간격, 밤에는 응원봉)
   const hands=[], spacing=72, s0=Math.floor((G.camX-120)/spacing), s1=Math.ceil((G.camX+G.W+120)/spacing);
   for(let i=s0;i<=s1;i++){const x=i*spacing+hsh(i+8)*20-G.camX;if(hsh(i*3)>.25){const h=spectator(x,GT-6,i,now,false,n,undefined,undefined,'stone');if(n&&h)hands.push(h);}}
+  // 울타리 기둥과 가로대
   c.fillStyle=n?'#4b5057':'#9a8060';c.fillRect(0,GT-16,G.W,4);const f0=Math.floor((G.camX-OFF)/48);for(let i=f0;i<=f0+G.W/48+1;i++)c.fillRect(i*48-G.camX+OFF,GT-16,2,13);
+  // 아래쪽 길(인도) 바닥과 가장자리 선
   const by=GT+G.GD+20;c.fillStyle=n?'#34383c':'#9d876c';c.fillRect(0,by,G.W,G.H-by);c.fillStyle=n?'#55575a':'rgba(255,255,255,.6)';c.fillRect(0,by,G.W,2);
+  // 밤: 어둡게 덮고 응원봉과 용암 빛을 얹음
   if(n){nightShade(top,.42);c.fillStyle='rgba(8,14,38,.42)';c.fillRect(0,by,G.W,G.H-by);for(const h of hands)glowStick(h);tile(.04,800,(x,i)=>drawLava(c,x,GT-150,i,now));}
 }
 
@@ -1169,18 +1246,21 @@ function newPlaceBg(th, now, top) {
   if (p === 'stone') return stoneMap(th, now, top);
   // 부산은 수평선을 올리고 그 앞에 넓은 육지를 둬, 건물이 바다가 아닌 땅 위에 서게 함
   const sea = p === 'busan' ? top - 46 : p === 'hangang' ? top - 86 : top - 28;
+  // 바다 띠(한강은 물을 뒤에서 따로 그림)
   if (p !== 'hangang') {
     c.fillStyle = p === 'stone' ? (n ? '#26383b' : '#b7d7b0') : (n ? '#123b56' : '#318bc2');
     c.fillRect(0, sea, G.W, 58);
   }
   if (p === 'busan') {
     // 광안대교와 바다는 가장 뒤에 두고, 다리보다 앞에 낮은 해안 건물을 둔다.
+    // 부산 광안대교: 기둥, 현수선, 밤의 조명 점을 한 구간씩 반복해 그림
     const step = 940, lo = Math.floor((off * .055 - 260) / step), hi = Math.ceil((off * .055 + G.W + 260) / step);
     for (let i = lo; i <= hi; i++) {
       const x = i * step + 470 - off * .055;
       c.strokeStyle = n ? '#98aabd' : '#e9f0ed'; c.lineWidth = 3; c.beginPath();
       c.moveTo(x - 105, sea - 4); c.lineTo(x - 105, sea - 66); c.moveTo(x + 105, sea - 4); c.lineTo(x + 105, sea - 66);
       c.moveTo(x - 260, sea - 14); c.quadraticCurveTo(x - 170, sea - 16, x - 105, sea - 66); c.quadraticCurveTo(x, sea - 20, x + 105, sea - 66); c.quadraticCurveTo(x + 170, sea - 16, x + 260, sea - 14); c.stroke();
+      // 밤: 다리 조명 점들
       if (n) for (let k = -10; k <= 10; k++) {
         const d = k * 24, u = d < -105 ? (d + 260) / 155 : d > 105 ? (260 - d) / 155 : (d + 105) / 210;
         const ly = d < -105 || d > 105
@@ -1203,6 +1283,7 @@ function newPlaceBg(th, now, top) {
     c.fillStyle = n ? '#373f45' : '#8b7658';
     c.fillRect(0, top - 26, G.W, 2);
     c.fillStyle = n ? 'rgba(225,205,165,.28)' : 'rgba(255,255,255,.45)';
+    // 모래 위 잔물결 줄
     for (let i = Math.floor((off - 80) / 54); i <= Math.ceil((off + G.W + 80) / 54); i++) {
       const x = i * 54 - off;
       c.fillRect(x, top + 5 + hsh(i * 7) * 14, 13 + hsh(i * 11) * 15, 2);
@@ -1211,9 +1292,11 @@ function newPlaceBg(th, now, top) {
     for (let i = Math.floor((off * .19 - 100) / 190); i <= Math.ceil((off * .19 + G.W + 100) / 190); i++) {
       if (hsh(i * 9 + 4) < .42) continue;
       const x = i * 190 + 90 - off * .19, bh = 22 + hsh(i * 13) * 25, bw = 42 + hsh(i * 17) * 22, by = top - 24;
+      // 해안 건물 한 채: 몸통, 창문 줄
       c.fillStyle = n ? '#314657' : '#9bb8c7'; c.fillRect(x, by - bh, bw, bh);
       c.fillStyle = n ? 'rgba(255,218,140,.65)' : 'rgba(255,255,255,.7)';
       for (let wx = x + 5; wx < x + bw - 4; wx += 10) c.fillRect(wx, by - bh + 7, 5, 4);
+      // 간판이 있는 건물: 가게 이름 표지
       if (hsh(i * 21) > .45) {
         const label = ['돼지국밥', '밀면', '편의점'][Math.floor(hsh(i * 25) * 3)], sy = by - bh + 11;
         c.fillStyle = n ? '#e5a95d' : '#fff'; c.fillRect(x + 2, sy, bw - 4, 14);
@@ -1247,6 +1330,7 @@ function newPlaceBg(th, now, top) {
       hangangNamsanLandmark(i * hillStep + 330 - hillOff, top + 12, n);
     }
     // 강 건너편에는 낮은 아파트를 촘촘히 세워 능선 아래를 채운다.
+    // 강 건너편 아파트 두 층(먼 쪽·가까운 쪽)
     const bank = top - 35;
     for (const [par, seed, step, minH, maxH] of [[.065, 31, 39, 22, 48], [.14, 57, 48, 28, 57]]) {
       const layerOff = off * par, i0 = Math.floor((layerOff - 70) / step), i1 = Math.ceil((layerOff + G.W + 70) / step);
@@ -1312,6 +1396,7 @@ function newPlaceBg(th, now, top) {
     // 회색 데크는 붉은 트러스 바로 밑에 놓고, 교각은 강물 안에서 끝낸다.
     c.fillStyle = n ? '#8393a0' : '#c8d0d2'; c.fillRect(0, top - 27, G.W, 4);
     c.fillStyle = n ? '#dce0dc' : '#edf0ed'; c.fillRect(0, top - 28, G.W, 2);
+    // 다리 교각(받침 기둥) 반복
     const pierStep = 150, pierOff = off * .28;
     for (let i = Math.floor((pierOff - 30) / pierStep); i <= Math.ceil((pierOff + G.W + 30) / pierStep); i++) {
       const x = i * pierStep - pierOff + 70;
@@ -1323,7 +1408,9 @@ function newPlaceBg(th, now, top) {
     if (n) for (let x = 18; x < G.W; x += 42) { c.fillStyle = '#ffe19a'; c.fillRect(x, top - 31, 3, 2); }
   }
 
+  // 관중 뒤쪽 풀·바위 띠
   if (p !== 'hangang') { c.fillStyle = p === 'stone' ? (n ? '#223c32' : '#50733d') : (n ? '#193d50' : '#f1dfb4'); c.fillRect(0, top + 4, G.W, 26); }
+  // 나무·간판·가게를 일정 간격으로 반복
   const spacing = 72, s0 = Math.floor((off - 120) / spacing), s1 = Math.ceil((off + G.W + 120) / spacing);
   for (let i = s0; i <= s1; i++) {
     const x = i * spacing + hsh(i) * 20 - off;
@@ -1331,6 +1418,7 @@ function newPlaceBg(th, now, top) {
     else if (p === 'busan' && i % 4 === 0) { c.fillStyle = n ? '#493c3b' : '#846f53'; c.fillRect(x, top - 2, 3, 23); c.fillStyle = n ? '#dfaa79' : '#e5a948'; c.beginPath(); c.moveTo(x - 15, top - 2); c.lineTo(x + 17, top - 2); c.lineTo(x + 8, top - 13); c.lineTo(x - 7, top - 13); c.fill(); }
     else if (p !== 'stone' && p !== 'hangang') tree(x, top + 24);
   }
+  // 부산 해안 간판(돼지국밥 등)을 띄움
   if (p === 'busan') {
     for (let i = Math.floor((off - 90) / 330); i <= Math.ceil((off + G.W + 90) / 330); i++) {
       if (hsh(i * 17 + 2) < .35) continue;
@@ -1342,7 +1430,9 @@ function newPlaceBg(th, now, top) {
     }
   }
   const hands = [];
+  // 구경꾼 배치(한강 제외)
   if (p !== 'hangang') for (let i = s0; i <= s1; i++) { const x = i * spacing + hsh(i + 8) * 20 - off; if (hsh(i * 3) > .25) { const h = spectator(x, GT - 6, i, now, false, n, undefined, undefined, p); if (n && h) hands.push(h); } }
+  // 땅 색(부산 모래, 한강 풀밭, 기본 흙길)
   c.fillStyle = n ? '#4b5057' : p === 'busan' ? '#d4c39b' : p === 'hangang' ? '#63885e' : '#9a8060';
   c.fillRect(0, p === 'hangang' ? top : top + 30, G.W, GT - (p === 'hangang' ? top : top + 30));
   if (p === 'hangang') {
@@ -1354,10 +1444,14 @@ function newPlaceBg(th, now, top) {
     for (let x = 30; x < G.W; x += 56) c.fillRect(x, GT - 28, 1, 11);
     c.fillStyle = n ? '#404a45' : '#87937c'; c.fillRect(0, GT - 16, G.W, 2);
   }
+  // 한강 구경꾼은 강변 턱 뒤에 그림
   if (p === 'hangang') for (let i = s0; i <= s1; i++) { const x = i * spacing + hsh(i + 8) * 20 - off; if (hsh(i * 3) > .25) { const h = spectator(x, GT - 6, i, now, false, n, undefined, undefined, p); if (n && h) hands.push(h); } }
+  // 관중석 앞 울타리 띠
   c.fillStyle = n ? '#242c34' : p === 'busan' ? '#b69a67' : p === 'hangang' ? '#63885e' : '#715437'; c.fillRect(0, GT - 16, G.W, 4);
+  // 울타리 기둥을 48 간격으로 반복
   const fence0 = Math.floor((G.camX - OFF) / 48);
   for (let i = fence0; i <= fence0 + G.W / 48 + 1; i++) c.fillRect(i * 48 - G.camX + OFF, GT - 16, 2, 13);
+  // 아래쪽 인도 바닥
   const by = GT + G.GD + 20; c.fillStyle = n ? '#34383c' : p === 'busan' ? '#d8c69f' : p === 'hangang' ? '#d8dfcb' : '#9d876c'; c.fillRect(0, by, G.W, G.H - by); c.fillStyle = n ? '#55575a' : 'rgba(255,255,255,.6)'; c.fillRect(0, by, G.W, 2);
   if (p === 'hangang') {
     // A compact convenience kiosk sits above the grass fill so it remains visible.
@@ -1369,5 +1463,6 @@ function newPlaceBg(th, now, top) {
       c.fillStyle = n ? '#8fa5ac' : '#bfe3f2'; c.fillRect(x - 12, GT - 12, 24, 9);
     }
   }
+  // 밤: 어둡게 덮고 조명·응원봉·용암을 얹음
   if (n) { nightShade(top, .42); c.fillStyle = 'rgba(8,14,38,.42)'; c.fillRect(0, by, G.W, G.H - by); if (p !== 'stone') nightLights(th); for (const h of hands) glowStick(h); }
 }

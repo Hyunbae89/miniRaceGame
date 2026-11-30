@@ -25,14 +25,18 @@ export function drawHeli() {
     now = performance.now() / 1000,
     panel = 144 + 30,
     night = TH().night;
+  // 헬기가 향할 x 목표: 시작 전엔 마우스, 레이스 중엔 비추는 사람 위(없으면 화면 가운데)
   let tx;
   if (G.state === 'idle') tx = Math.max(50, Math.min(G.W - 50, G.heliMX ?? G.W * .45));else tx = f ? Math.max(110, Math.min(G.W - panel, f.x - G.camX + OFF + 70)) : G.W * .45;
+  // 처음 그릴 때는 목표 위치에서 바로 출발
   if (!G.heli.x) G.heli.x = tx;
+  // 목표 쪽으로 부드럽게 따라감(시작 전에는 더 빠르게)
   G.heli.x += (tx - G.heli.x) * Math.min(1, G.fdt * (G.state === 'idle' ? 3 : 1.5));
   const x = G.heli.x,
     y = 92 + Math.sin(now * 1.3) * 4,
     tilt = Math.max(-.25, Math.min(.25, (tx - x) * .004));
   G.heli.y = y;
+  // 레이스 중이면 비추는 사람에게 빛줄기를 깔아 줌
   if (f && (G.state === 'run' || G.state === 'replay' || G.state === 'count')) {
     const px = f.x - G.camX + OFF,
       py = GT + 16 + f.d - (f.h || 0);
@@ -45,6 +49,7 @@ export function drawHeli() {
     G.ctx.closePath();
     G.ctx.fill();
   }
+  // 헬기 몸체: 기울기를 적용한 좌표계에서 착륙 다리·꼬리·몸통·창·로고 순으로 그림
   G.ctx.save();
   G.ctx.translate(x, y);
   G.ctx.rotate(.06 + tilt + Math.sin(now * 1.3) * .02);
@@ -85,6 +90,7 @@ export function drawHeli() {
   G.ctx.fillText('NEWS', -4, -2);
   G.ctx.fillStyle = '#4b5863';
   G.ctx.fillRect(-1.5, -14, 3, 5);
+  // 밤에는 깜빡이는 빨간 불 두 개
   if (night && now % 1 < .5) {
     G.ctx.fillStyle = '#ff4d4d';
     G.ctx.beginPath();
@@ -94,6 +100,7 @@ export function drawHeli() {
     G.ctx.arc(-42, -6, 1.6, 0, 7);
     G.ctx.fill();
   }
+  // 회전 날개: 폭이 cos 값에 따라 줄었다 늘어나서 도는 것처럼 보이게 함
   const rw = 26 * Math.abs(Math.cos(now * 30));
   G.ctx.strokeStyle = 'rgba(40,50,60,.75)';
   G.ctx.lineWidth = 2.4;

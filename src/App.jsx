@@ -68,6 +68,7 @@ const ROBOT_ROWS = [
   [{ t: '등', k: 'back', opts: [['', '기본'], ['jet', '제트팩'], ['tank', '코어 탱크']] }],
   [{ t: '발', k: 'foot', opts: [['', '기본'], ['toe', '발가락'], ['rev', '역관절']] }],
 ];
+// 장신구 값 읽기: accVal은 현재 값, accColorKey는 색을 저장하는 키, accColorOn은 지금 색을 고를 수 있는지
 const accVal = (a, c) => (a.k ? c[a.k] : 'on');
 const accColorKey = (a) => (a.wear ? a.k : a.ck);
 const accColorOn = (a, c) => !!accColorKey(a) && (a.cWhen ? a.cWhen(accVal(a, c)) : !!accVal(a, c));
@@ -93,6 +94,7 @@ function Switch({ label, on, onText = '켜짐', offText = '꺼짐', onChange }) 
 }
 const PLACES = [['city', '🏙️ 서울 도심'], ['trad', '🏯 전통 마을'], ['busan', '🌊 부산 바다'], ['hangang', '🌉 한강 공원'], ['stone', '🦕 쥬라기섬']];
 
+// 최종 순위 표의 한 줄(등수·색 점·이름·시간 차). onPick이 있으면 눌러서 시상식에서 그 사람을 보여 줌
 function Row({ pos, color, name, right, gap, hl, onPick }) {
   return (
     <li className={hl} title={hl === 'hl-nth' ? '결과 산출로 고른 등수' : '누르면 시상식에서 이 사람을 보여 줘요'} onClick={onPick} role={onPick ? 'button' : undefined} tabIndex={onPick ? 0 : undefined} onKeyDown={onPick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } } : undefined}>
@@ -161,12 +163,14 @@ const miniAnim = {}, bigAnim = {};
 // 이름을 바꾼 시각(작은 그림이 깡충)
 const reactAt = {};
 const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 캐릭터 그림을 매 프레임 그리는 캔버스(작은 그림·꾸미기 창의 큰 그림 공용)
 function CharCanvas({ i, big, pose = 'idle', hover = false, ev = null }) {
   const ref = useRef(null);
   const live = useRef({});
   live.current = { pose, hover, ev };
   useEffect(() => {
     let id;
+    // 매 프레임 실행: 캔버스 크기를 화면 해상도에 맞춘 뒤 현재 동작으로 그림
     const tick = () => {
       const cv = ref.current;
       if (cv && cv.clientWidth) {
@@ -177,6 +181,7 @@ function CharCanvas({ i, big, pose = 'idle', hover = false, ev = null }) {
         let st = big ? live.current.pose : (now / 1000 + i * 2.3) % 9 < 1.6 ? ['run', 'jump', 'cheer'][i % 3] : 'idle';
         if (!big && live.current.hover) st = 'run';
         if (!big && reactAt[i] && now - reactAt[i] < 1200) st = 'jump';
+        // 이벤트 미리보기 중이면 진행도 q(0~1)를 구하고, 아니면 2(대기)로 둠
         const e = big && live.current.ev, q = e ? (now - e.t0) / 1000 / EV[e.id].dur : 2;
         paintChar(cv, i, still ? 'idle' : st, big ? bigAnim : miniAnim, big, q <= 1 ? { id: e.id, q } : null);
       }
@@ -259,10 +264,13 @@ function NamesPanel({ v, game, onDress, onStart }) {
 
 // 꾸미기 창의 장비 칸: 사람은 왼쪽 모자·목도리·가방, 오른쪽 신발·지팡이(어르신 전용). 로봇은 왼쪽 안테나·눈 빛·경고 띠, 오른쪽 등·발
 const ACC_ALL = [...HUMAN_ROWS.flat(), ...ROBOT_ROWS.flat()];
+// 장비 이름(t)으로 설정 항목을 찾음
 const SLOT = (t) => ACC_ALL.find((a) => a.t === t);
+// 꾸미기 창의 장비 칸 배치: h는 사람, r는 로봇. 줄마다 두 칸씩
 const SLOTS = { h: [['모자', '목도리', '가방'], ['신발', '지팡이']], r: [['안테나', '눈 빛', '경고 띠'], ['등', '발']] };
 const ICON = { 모자: '🧢', 목도리: '🧣', 가방: '🎒', 신발: '👟', 지팡이: '🦯', 안테나: '📡', '눈 빛': '👁', '경고 띠': '⚠', 등: '🚀', 발: '🦿' };
 const POSES = [['idle', '서기'], ['run', '달리기'], ['jump', '점프'], ['cheer', '환호']];
+// 장비 칸 아래 글자: 색 칸은 '색', 켜기·끄기 장비는 착용 여부, 옵션형은 고른 옵션 이름
 const accLabel = (a, c) => (a.wear ? (c[a.k] ? '착용' : '없음') : a.opts ? (a.opts.find((o) => o[0] === c[a.k]) || a.opts[0])[1] : '색');
 
 // 랜덤 이벤트 미리보기 설명: 좋은 일/나쁜 일과 속도 변화, 대사(관중 응원 포함)
@@ -299,17 +307,24 @@ function DressModal({ v, game, i, setI, onClose }) {
   const setName = useNameSetter(v, game);
   const nameRef = useRef(null);
   useEffect(() => { nameRef.current?.focus(); }, []);
+  // 다른 사람으로 넘기면 이벤트 미리보기를 끄고 그 사람이 한마디 함
   useEffect(() => { setEvp(null); say('mood', true); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Esc를 누르면 꾸미기 창을 닫음
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose(changed.current, false); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
+  // 설정을 바꾸고 바꾼 사람 목록에 넣음(mood가 있으면 말 한마디)
   const set = (p, mood) => { game().setCfg(i, p); changed.current.add(i); if (mood) say(mood, true); };
+  // 사람·로봇에 맞는 장비 칸 배치를 고름
   const L = SLOTS[robot ? 'r' : 'h'];
   const lockedT = (t) => { const a = SLOT(t); return !!a.ages && !a.ages.includes(c.age); };
+  // 고른 칸이 잠겼거나 없으면 첫 칸을 선택
   const sel = SLOT(L.flat().includes(slotT) && !lockedT(slotT) ? slotT : L[0][0]);
+  // 다른 참가자가 쓰는 옷 색(같은 색 중복 선택을 막는 데 씀)
   const used = v.cfg.slice(0, v.n).filter((_, k) => k !== i).map((o) => o.color.toLowerCase());
+  // 장비 칸 버튼 하나(잠금·착용 표시와 색 미리보기 포함)
   const slot = (t) => {
     const a = SLOT(t), lock = lockedT(t), on = !lock && (a.wear ? !!c[a.k] : !a.opts || c[a.k] !== a.opts[0][0] || t === '지팡이');
     return (
@@ -320,10 +335,13 @@ function DressModal({ v, game, i, setI, onClose }) {
       </button>
     );
   };
+  // 선택한 장비의 현재 값, 선택지, 색 키·색 목록을 구함
   const cur = sel.wear ? (c[sel.k] ? 'on' : '') : accVal(sel, c),
     opts = sel.wear ? [['', '없음'], ['on', '착용']] : sel.opts,
     ck = accColorKey(sel), con = accColorOn(sel, c), pal = sel.pal || PALETTE;
+  // 이전·다음 사람으로 이동하면서 경고 문구와 선택을 초기화
   const go = (d) => { setWarn(''); setSlotT(null); setI(i + d); };
+  // 꾸미기 창 본문: 왼쪽 장비와 캐릭터, 오른쪽 이름·칭호·옷 색·장신구, 아래 이동 버튼
   return (
     <div className="dress-bg">
       <section className="dress" role="dialog" aria-modal="true" aria-labelledby="dress-h">
@@ -333,6 +351,7 @@ function DressModal({ v, game, i, setI, onClose }) {
           <button type="button" className="x" aria-label="닫기" onClick={() => onClose(changed.current, false)}>✕</button>
         </div>
         <div className="dress-body">
+          {/* 왼쪽: 장비 칸과 캐릭터 미리보기 */}
           <div className="inv">
             <div className="slots">{L[0].map(slot)}</div>
             <div className="stagebox">
@@ -347,6 +366,7 @@ function DressModal({ v, game, i, setI, onClose }) {
             <div className="slots">{L[1].map(slot)}</div>
             <dl className="kdesc"><dd className="t">{AGE_DESC[c.age]}</dd><dt className="pro">장점</dt><dd>{AGE_PROS[c.age][0]}</dd><dt className="con">패널티</dt><dd>{AGE_PROS[c.age][1]}</dd></dl>
           </div>
+          {/* 오른쪽: 이름·칭호·옷 색·장신구 */}
           <div className="info">
             <label className="label" htmlFor="dress-name">이름{robot ? '' : ' · 성별'}</label>
             <div className="namerow">
@@ -389,8 +409,10 @@ function DressModal({ v, game, i, setI, onClose }) {
               )}
             </div>
           </div>
+          {/* 맨 아래: 이벤트 미리보기가 있으면 그 설명, 없으면 종류 설명 */}
           {evp ? <EvLine e={EV[evp.id]} r={c} /> : <p className="kline"><b>{AGE_DESC[c.age]}</b><span className="vbar" aria-hidden="true" /><span className="kp"><span><span className="pro">장점</span> {AGE_PROS[c.age][0]}</span><span><span className="con">패널티</span> {AGE_PROS[c.age][1]}</span></span></p>}
         </div>
+        {/* 아래 줄: 이전 사람 · 꾸미기 완료 · 다음 사람 */}
         <div className="dress-foot">
           <button type="button" className="ghost" disabled={i === 0} onClick={() => go(-1)}>◀ 이전 사람</button>
           <button type="button" className="done" onClick={() => onClose(changed.current, true)}>꾸미기 완료</button>
@@ -406,6 +428,7 @@ function RaceBar({ v, game, onStop, onNew }) {
   const done = v.canReplay;
   // 보내기: 리플레이 중에 GIF(가벼움) 또는 영상(선명)을 만든 뒤, 준비되면 보내기·저장
   const [pick, setPick] = useState(false);
+  // 보내기 형식(GIF 또는 영상)을 고른 뒤 만들기를 시작하고 선택창을 닫음
   const make = (gif) => { setPick(false); gif ? game().exportGif() : game().exportVideo(); };
   return (
     <div className="race-bar">
@@ -430,17 +453,21 @@ function RaceBar({ v, game, onStop, onNew }) {
   );
 }
 
+// 최종 순위 표: 1위와의 시간 차, 결과 복사, 강조 줄 계산
 function Result({ r, onPick }) {
   const best = parseFloat(r.rank[0].right);
   const [copy, setCopy] = useState(null);
   useEffect(() => { if (!copy) return; const t = setTimeout(() => setCopy(null), 2000); return () => clearTimeout(t); }, [copy]);
+  // 1위와의 시간 차를 +0.00초 꼴로 만듦(1위 자신이나 계산 불가는 빈칸)
   const gapOf = (x, i) => { const d = parseFloat(x.right) - best; return i === 0 || Number.isNaN(d) ? '' : '+' + d.toFixed(2) + '초'; };
+  // 결과를 줄글로 만들어 클립보드에 복사하고 버튼 문구로 성공·실패를 알림
   const copyResult = () => {
     const lines = ['미니 레이스 토너먼트 결과', ...r.rank.map((x, i) => `${x.pos} ${x.name} ${x.right}` + (gapOf(x, i) ? ` (${gapOf(x, i)})` : ''))];
     if (r.bet) lines.push(r.bet);
     // Promise로 감싸 clipboard가 없는 환경의 동기 오류도 "복사 실패"로 처리
     Promise.resolve().then(() => navigator.clipboard.writeText(lines.join('\n'))).then(() => setCopy('ok'), () => setCopy('fail'));
   };
+  // 결과 화면: 머리(복사 버튼), 베팅 문구, 순위 목록
   return (
     <section id="result" aria-live="polite">
       <div className="result-head">
@@ -451,6 +478,7 @@ function Result({ r, onPick }) {
       </div>
       {r.bet && <p className="sub">{r.bet}</p>}
       <ol>
+        {/* 순위 줄마다 강조 종류(1·2·3위, N등, 꼴등)를 정해 Row로 그림 */}
         {r.rank.map((x, i) => {
           const gap = gapOf(x, i);
           // 1등 원함: 1·2·3위 하이라이트, 꼴등 원함: 꼴찌만, N등 원함: 그 등수만
@@ -509,7 +537,6 @@ const GUIDE = [
   ['07-podium', '시상식', ['1~3위가 시상대에 오르고, 결과산출 대상에게 컬러 조명이 켜져요.', 'N등 원함이면 4등부터는 오른쪽에서 걸어 들어와요.', '1위는 종류에 맞는 동작으로 기뻐하고, 꼴찌는 "꼴등" 표지판 옆에서 울어요.', '아래 순위 표: 1위와의 시간 차를 보고, 줄을 누르면 강조해요. 📋 결과 복사도 돼요.', '다시 시작: 같은 설정으로 한 번 더 · 새로 하기: 같은 참가자로 준비 화면']],
   ['08-replay', '리플레이와 보내기', ['▶ 리플레이로 카운트다운부터 다시 봐요.', '리플레이 중 📤 다른 사람에게 보내기 → 움짤(GIF) 또는 영상(MP4)', '다 만들어지면 📤 보내기(메신저 공유 창) 또는 ⬇ 저장']],
 ];
-// 처음엔 시스템 설정을 따르고, 누르면 그 선택을 기억(index.html이 다음 방문 때 먼저 적용)
 // 효과음 켜기/끄기(선택 기억). 다크 모드 버튼 왼쪽
 function SoundBtn({ on, setOn }) {
   return (
@@ -518,9 +545,12 @@ function SoundBtn({ on, setOn }) {
     </button>
   );
 }
+// 다크/라이트 모드 전환 버튼. 누르면 선택을 localStorage에 기억함
+// 처음엔 시스템 설정을 따르고, 누르면 그 선택을 기억(index.html이 다음 방문 때 먼저 적용)
 function ThemeBtn() {
   const root = document.documentElement;
   const [dark, setDark] = useState(() => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches));
+  // 현재 모드를 반대로 바꾸고 html 태그에 기록해 기억함
   const flip = () => {
     const t = dark ? 'light' : 'dark';
     root.dataset.theme = t;
@@ -533,6 +563,7 @@ function ThemeBtn() {
     </button>
   );
 }
+// 가이드 창: GUIDE 목록을 한 장씩 넘겨 보여 줌(←/→로 넘기고 Esc로 닫음)
 function Guide({ onClose }) {
   const [k, setK] = useState(0);
   const nextRef = useRef(null);
@@ -547,7 +578,9 @@ function Guide({ onClose }) {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [onClose]);
+  // 지금 보여 줄 페이지의 그림 이름·제목·설명 목록
   const [img, title, items] = GUIDE[k];
+  // 가이드 창 본문: 단계 표시, 그림, 설명, 이전·다음 버튼
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal guide" role="dialog" aria-modal="true" aria-labelledby="guide-h" onClick={(e) => e.stopPropagation()}>
@@ -570,6 +603,7 @@ function Guide({ onClose }) {
   );
 }
 
+// 앱 최상위 컴포넌트: 게임 엔진을 연결하고 상태(v)에 따라 준비 화면·경기 조작·결과를 나눠 그림
 export default function App() {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
@@ -584,6 +618,7 @@ export default function App() {
   // 시작 전(idle)에는 설정 + 미리보기 캔버스, 시작하면 캔버스와 레이스 조작만
   const setup = !v || v.state === 'idle';
 
+  // 처음 붙을 때 게임 엔진을 만들고, 떨어질 때 정리함
   useEffect(() => {
     const g = createGame(canvasRef.current, { onChange: setV });
     gameRef.current = g;
@@ -606,6 +641,7 @@ export default function App() {
     for (const k of changed) if (k < v.n) game().react(k, all ? 'rebornAll' : 'reborn', true);
   };
 
+  // 시작 버튼: 효과음 잠금을 풀고 꾸미기 창을 닫은 뒤 경기 시작
   const onStart = () => {
     unlock();
     setDressing(-1);
@@ -618,24 +654,32 @@ export default function App() {
       if (r && (r.top < 0 || r.bottom > window.innerHeight)) canvasRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 60);
   };
+  // 중단 버튼: 경기를 멈추고 확인 창을 띄움
   const openStop = () => { game().setPaused(true); setStopping(true); };
+  // 확인 창에서 취소하면 경기를 이어서 함
   const cancelStop = () => { game().setPaused(false); setStopping(false); };
+  // 준비 화면으로 돌아가며 맨 위로 스크롤
   const toSetup = () => {
     setStopping(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  // 참가자 수정으로 돌아가기: 경기 기록을 지우고 준비 화면으로
   const stopBack = () => { game().stop(); toSetup(); };
   // 시상식 뒤 새로 하기: 같은 참가자로 준비 화면에
   const newRound = () => { game().reset(); toSetup(); };
+  // 완전 초기화: 인원·이름·설정까지 처음 상태로 되돌리고 준비 화면으로
   const stopReset = () => { game().resetAll(); toSetup(); };
 
+  // 화면 구조: 머리글 → 준비 화면 또는 경기 조작 → 캔버스 → 결과 → 떠 있는 창들 → 저작권
   return (
     <div className="wrap">
+      {/* 제목·가이드 버튼, 안내 문구, 효과음·다크 모드 버튼 */}
       <header className="top">
         <h1>{TITLE} <button type="button" className="guide-btn" aria-label="가이드 보기" title="가이드" onClick={() => setGuide(true)}>?</button></h1>
         <p className="tagline">참가자를 정하고 출발! 1등과 꼴등은 누가 될까요?</p>
         <div className="top-tools"><SoundBtn on={snd} setOn={setSnd} /><ThemeBtn /></div>
       </header>
+      {/* 준비 화면: 소리 주의 안내, 인원·경기 설정, 참가자 이름 */}
       {v && setup && (
         <>
           {snd && <p className="sound-note" role="note">🔊 효과음이 켜져 있어요. 출발·시상식 때 소리가 나니 주변에 주의해 주세요. (오른쪽 위에서 끌 수 있어요)</p>}
@@ -646,15 +690,20 @@ export default function App() {
           <NamesPanel v={v} game={game} onDress={setDressing} onStart={onStart} />
         </>
       )}
+      {/* 경기 중·후: 조작 막대 */}
       {v && !setup && <RaceBar v={v} game={game} onStop={openStop} onNew={newRound} />}
+      {/* 캔버스 영역: 준비 때는 시작 버튼을 겹쳐 보여 줌 */}
       <div className={'stage' + (v && v.locked ? ' racing' : '') + (v && v.manual ? ' grabbing' : '')}>
         <canvas ref={canvasRef} id="cv" width="960" height="420" aria-label="레이스 화면" />
         {v && setup && <button type="button" className="stage-start" onClick={onStart}>▶ 시작</button>}
       </div>
+      {/* 결과 표: 누르면 시상대에서 그 사람을 강조하고 화면을 캔버스로 옮김 */}
       {v && v.result && <Result r={v.result} onPick={(k) => { game().podiumFocus(k); canvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />}
+      {/* 떠 있는 창들: 가이드, 꾸미기, 경기 중단 확인 */}
       {guide && <Guide onClose={() => setGuide(false)} />}
       {dressOpen && <DressModal v={v} game={game} i={dressing} setI={setDressing} onClose={onDressClose} />}
       {stopping && <StopDialog onBack={stopBack} onReset={stopReset} onCancel={cancelStop} />}
+      {/* 저작권 표기 */}
       <footer className="credit">
         © 2026 Hyunbae Jeon · <a href="https://github.com/Hyunbae89/miniRaceGame" target="_blank" rel="noreferrer">github.com/Hyunbae89/miniRaceGame</a>
       </footer>
