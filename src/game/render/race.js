@@ -172,12 +172,14 @@ export function drawRace() {
       c.strokeStyle = '#8a365f'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(tx, laneY - 2, 12, 6, 0, 0, 7); c.stroke();
       c.strokeStyle = '#f4c430'; c.lineWidth = 3; c.beginPath(); c.moveTo(tx - 5, laneY - 20); c.lineTo(tx + 4, laneY - 7); c.moveTo(tx + 6, laneY - 20); c.lineTo(tx - 3, laneY - 7); c.stroke();
     } else if (t.type === 'trash') {
-      // 쓰레기봉투 더미: 모든 레인에 봉투 두 개씩(효과가 전체 레인이므로 그림도 전체)
-      c.fillStyle = 'rgba(112,83,61,.16)'; rr(tx - 26, GT + 3, 52, G.GD + 14, 10); c.fill();
-      for (let k = 0; k < G.n; k++) {
-        const y0 = GT + 16 + (k + .62) * (G.GD + 20) / G.n;
-        for (let j = 0; j < 2; j++) { const x = tx - 7 + j * 13 + (k % 2 ? 4 : -4), y = y0 - j * 2;
-          c.fillStyle = j ? '#777d80' : '#5f686b'; c.beginPath(); c.moveTo(x - 7, y - 9); c.quadraticCurveTo(x, y - 15, x + 7, y - 9); c.lineTo(x + 5, y + 2); c.quadraticCurveTo(x, y + 6, x - 5, y + 2); c.closePath(); c.fill();
+      // 쓰레기봉투 더미: 폭 100 구역(트랙 전체 폭) 안에 더미 6개가 불규칙하게 흩어져 쌓임. 위치는 hsh로 고정(결과와 무관)
+      c.fillStyle = 'rgba(112,83,61,.14)'; rr(tx - 50, GT + 3, 100, G.GD + 14, 14); c.fill();
+      for (let k = 0; k < 6; k++) {
+        const px = tx - 36 + hsh(t.x + k * 7) * 72, py = GT + 24 + hsh(t.x + k * 3.7) * (G.GD - 10);
+        const nb = 2 + (hsh(t.x + k) > .5 ? 1 : 0);
+        for (let j = 0; j < nb; j++) {
+          const x = px + (j === 2 ? 0 : j * 12 - 6), y = py - (j === 2 ? 9 : 0);
+          c.fillStyle = j % 2 ? '#777d80' : '#5f686b'; c.beginPath(); c.moveTo(x - 7, y - 9); c.quadraticCurveTo(x, y - 15, x + 7, y - 9); c.lineTo(x + 5, y + 2); c.quadraticCurveTo(x, y + 6, x - 5, y + 2); c.closePath(); c.fill();
           c.strokeStyle = '#41494c'; c.lineWidth = 1; c.stroke();
           c.strokeStyle = '#c9a227'; c.beginPath(); c.moveTo(x - 2, y - 13); c.lineTo(x + 2, y - 13); c.stroke();
         }
@@ -350,35 +352,31 @@ export function drawRace() {
     G.ctx.beginPath();
     G.ctx.ellipse(x, y + 2, 10, 3, 0, 0, 7);
     G.ctx.fill();
-    // 상자: 위아래로 떠다니고 옆면 폭(side)이 흔들려 돌아가는 모양(3D 상자 연출)
+    // 상자: 노란 사각형에 '?', 위아래로 떠다니고 3초마다 빛줄기가 대각선으로 훑고 지나감(시간·hsh만 써서 결과와 무관)
     const tm = G.clock + hsh(b.x) * 8,
-      by = y - 28 + Math.sin(tm * 2.2) * 3,
-      side = 5 + Math.sin(tm * .65) * 2.5,
-      front = 22 - side;
-    G.ctx.fillStyle = 'rgba(30,43,51,.22)';
-    G.ctx.beginPath();
-    G.ctx.ellipse(x, y + 1, 10, 3, 0, 0, 7);
-    G.ctx.fill();
-    G.ctx.fillStyle = '#ffe27a';
-    G.ctx.beginPath();
-    G.ctx.moveTo(x - 11, by); G.ctx.lineTo(x - 11 + front, by - 5); G.ctx.lineTo(x + 11, by - 5); G.ctx.lineTo(x + 11 - front, by); G.ctx.closePath();
-    G.ctx.fill();
+      by = y - 28 + Math.sin(tm * 2.2) * 3;
     G.ctx.fillStyle = '#f4c430';
-    G.ctx.beginPath();
-    G.ctx.moveTo(x - 11, by); G.ctx.lineTo(x + 11 - side, by); G.ctx.lineTo(x + 11 - side, by + 20); G.ctx.lineTo(x - 11, by + 20); G.ctx.closePath();
+    rr(x - 11, by, 22, 22, 4);
     G.ctx.fill();
-    G.ctx.fillStyle = '#d39a12';
+    G.ctx.save();
+    rr(x - 11, by, 22, 22, 4);
+    G.ctx.clip();
+    G.ctx.fillStyle = '#ffe27a';
+    G.ctx.fillRect(x - 11, by, 22, 5);
+    const sw = (tm % 3) / 3 * 70 - 35;
+    G.ctx.fillStyle = 'rgba(255,255,255,.55)';
     G.ctx.beginPath();
-    G.ctx.moveTo(x + 11 - side, by); G.ctx.lineTo(x + 11, by - 5); G.ctx.lineTo(x + 11, by + 15); G.ctx.lineTo(x + 11 - side, by + 20); G.ctx.closePath();
+    G.ctx.moveTo(x + sw - 6, by + 22); G.ctx.lineTo(x + sw + 2, by + 22); G.ctx.lineTo(x + sw + 14, by); G.ctx.lineTo(x + sw + 6, by); G.ctx.closePath();
     G.ctx.fill();
+    G.ctx.restore();
     G.ctx.strokeStyle = '#75510a';
     G.ctx.lineWidth = 1.5;
-    G.ctx.strokeRect(x - 11, by, 22 - side, 20);
-    G.ctx.beginPath(); G.ctx.moveTo(x - 11, by); G.ctx.lineTo(x - 11 + front, by - 5); G.ctx.lineTo(x + 11, by - 5); G.ctx.lineTo(x + 11, by + 15); G.ctx.lineTo(x + 11 - side, by + 20); G.ctx.lineTo(x - 11, by + 20); G.ctx.closePath(); G.ctx.stroke();
+    rr(x - 11, by, 22, 22, 4);
+    G.ctx.stroke();
     G.ctx.fillStyle = '#fff6cf';
     G.ctx.font = 'bold 17px Jua,sans-serif';
     G.ctx.textAlign = 'center';
-    G.ctx.fillText('?', x - side / 2, by + 15);
+    G.ctx.fillText('?', x, by + 17);
     // 4초 주기로 별 반짝임(상자마다 위상이 달라 엇갈림)
     if (tm % 4 < .45) {
       G.ctx.globalAlpha = .5 + Math.sin(tm * 14) * .4;

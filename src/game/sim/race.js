@@ -81,20 +81,21 @@ export function setup() {
     cad: R(.92, 1.08)
   }));
   if (G.mode === 'item') {
-    // 아이템전: 아이템 상자를 트랙 중간부터 650~950 간격의 열로 세우고, 한 열에 깊이 방향으로 여러 칸(37 간격)을 둠
-    let bx = R(900, 1100);
-    while (bx < TRACK - 500) {
+    // 아이템전: 아이템 상자 열을 450~650 간격으로 세우고, 한 열은 깊이 방향(37 간격) 칸을 앞뒤 두 줄로 엇갈린 지그재그(앞줄과 뒷줄 x가 40 차이)
+    let bx = R(800, 1000);
+    while (bx < TRACK - 400) {
+      let z = 0;
       for (let d = 20; d <= G.GD - 20; d += 37) G.boxes.push({
-        x: bx,
+        x: bx + (z++ % 2) * 40,
         d: d,
         t: 0
       });
-      bx += R(650, 950);
+      bx += R(450, 650);
     }
   }
   // 장애물을 끈 경기는 허들·물웅덩이·진흙·스프링 발판을 만들지 않음
   let x = G.obstacles === false ? TRACK : R(700, 850);
-  // 장애물: 허들(점프로 넘음), 물웅덩이(점프로 넘음, 빠지면 오래 멈춤)
+  // 장애물: 허들(점프로 넘음), 물웅덩이(달려서 지나가며 잠깐 느려짐)
   // 허들은 레인마다 한 칸씩 사선으로 늘어섬. 걸려 넘어진 칸은 쓰러져서 그 레인은 다음 사람부터 그냥 통과
   while (x < TRACK - 400) {
     // 두 번째 장애물부터 17% 확률로 물웅덩이, 나머지는 허들. 장애물 간격은 450~800
@@ -175,7 +176,7 @@ export function setup() {
       // 함정 한 개 추가: 북은 위·아래 절반 중 한쪽(half), 풍선은 폭 100, 선풍기·미끄럼·컨베이어는 76, 나머지는 36
       G.specialTraps.push({
         type, x, half: type === 'drum' ? Math.floor(R(0, 2)) : null,
-        width: type === 'balloons' ? 100 : type === 'fan' || type === 'slick' || type === 'conveyor' ? 76 : 36
+        width: type === 'balloons' || type === 'trash' ? 100 : type === 'fan' || type === 'slick' || type === 'conveyor' ? 76 : 36
       });
     }
   }
@@ -277,6 +278,7 @@ export function update(dt) {
     r.cool -= dt;
     r.inv -= dt;
     r.slow -= dt;
+    r.splashT = Math.max(0, (r.splashT || 0) - dt);
     r.coneT = Math.max(0, r.coneT - dt);
     r.balloonT = Math.max(0, r.balloonT - dt);
     r.fanT = Math.max(0, r.fanT - dt);
@@ -349,6 +351,7 @@ export function update(dt) {
       // 상태별 속도 배율을 곱함: 밀림·잡힘 감속, 번개, 꼬깔, 풍선, 선풍기, 미끄럼, 쓰레기, 북(가속) 순
       if (r.slow > 0) m *= .55;
       if (r.zap > 0) m *= .78;
+      if (r.splashT > 0) m *= .6;
       if (r.coneT > 0) m *= .78;
       if (r.balloonT > 0) m *= .65;
       if (r.fanT > 0) m *= r.fanM;
@@ -408,10 +411,10 @@ export function update(dt) {
     // 기절·염력·스프링에 튕기는 중이 아닐 때만 점프 판단과 함정 충돌을 처리
     if (r.stun <= 0 && r.float <= 0 && r.hop <= 0) {
       // jump AI
-      // 점프 판단(AI): 앞의 허들·특수 함정이 가까우면 확률(skill)로 점프를 시작
+      // 점프 판단(AI): 앞의 허들이 가까우면 확률(skill)로 점프를 시작. 물웅덩이·진흙·새 함정은 점프 없이 달려서 지나감
       if (r.jt < 0 && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && !r.jumpBoots) {
         for (let k = 0; k < G.traps.length; k++) {
-          if (G.traps[k].u && unitAt(G.traps[k], r.d).down) continue;
+          if (G.traps[k].type === 'water' || G.traps[k].u && unitAt(G.traps[k], r.d).down) continue;
           const d = hx(G.traps[k], r.d) - r.x;
           if (d > 0) {
             if (d < 260) {
@@ -420,15 +423,6 @@ export function update(dt) {
             }
             break;
           }
-        }
-        if (r.jt < 0) for (let k = 0; k < G.specialTraps.length; k++) {
-          const t = G.specialTraps[k], d = t.x - r.x;
-          if (r.trapHits[k] || d <= 0) continue;
-          if (d < 260) {
-            if (r.dd['s' + k] === undefined) r.dd['s' + k] = R(0, 1) < r.skill;
-            if (r.dd['s' + k] && d <= Math.max(40, r.speed) * .3) r.jt = 0;
-          }
-          break;
         }
       }
       // 점프 진행: JT초 동안 사인 곡선으로 뜸(로봇은 낮게)
@@ -453,7 +447,14 @@ export function update(dt) {
               u.down = true;
               u.ft = 0;
             }
-            // 로봇은 25%, 어르신은 30% 확률로 버티고 1.5초 무적
+            // 물웅덩이: 점프하지 않고 달려서 지나가며 첨벙, 1.2초 동안 0.6배(넘어지지 않음)
+            if (t.type === 'water') {
+              r.splashT = 1.2;
+              r.inv = .9;
+              say(r, r.age === 'r' ? '지지직, 방수 모드!' : '첨벙!');
+              break;
+            }
+            // 허들: 로봇은 25%, 어르신은 30% 확률로 버티고 1.5초 무적
             if (r.age === 'r' && Math.random() < .25) {
               r.inv = 1.5;
               say(r, '끄떡없음!');
@@ -464,26 +465,15 @@ export function update(dt) {
               say(r, '어이쿠, 버텼다!');
               break;
             }
-            // 물웅덩이: 2.2초 스턴과 3초 무적. 허들: 1.5초 스턴과 2.4초 무적
-            if (t.type === 'water') {
-              r.stun = 2.2;
-              r.speed = 0;
-              r.kx = 0;
-              r.inv = 3;
-              r.jt = -1;
-              r.h = 0;
-              r.pull = null;
-              say(r, r.age === 'r' ? '합선!' : '첨벙!');
-            } else {
-              r.stun = 1.5;
-              r.speed = 0;
-              r.kx = 0;
-              r.inv = 2.4;
-              r.jt = -1;
-              r.h = 0;
-              r.pull = null;
-              say(r, '꽈당!');
-            }
+            // 허들: 1.5초 스턴과 2.4초 무적
+            r.stun = 1.5;
+            r.speed = 0;
+            r.kx = 0;
+            r.inv = 2.4;
+            r.jt = -1;
+            r.h = 0;
+            r.pull = null;
+            say(r, '꽈당!');
             if (r.age === 'r') {
               r.stun *= 1.5;
               r.inv = r.stun + .6;
