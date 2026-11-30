@@ -290,6 +290,8 @@ function DressModal({ v, game, i, setI, onClose }) {
   // 랜덤 이벤트 미리보기: 누를 때마다 이 종류에 생길 수 있는 이벤트를 차례로
   const [evp, setEvp] = useState(null);
   const evList = [...eventPool(c.age, 0), ...eventPool(c.age, 1)];
+  // 누를 때마다 다른 이벤트: 시작 위치는 여는 시각으로, 이후 7칸씩 건너뛰며 목록을 다 돎(목록 15개와 서로소)
+  const evK = useRef(Math.floor(performance.now()) % 15);
   useEffect(() => { if (!evp) return; const t = setTimeout(() => setEvp(null), EV[evp.id].dur * 1000 + 1600); return () => clearTimeout(t); }, [evp]);
   // 이 창에서 무언가 바꾼 참가자(꾸미기 완료 때 출발선에서 한마디)
   const changed = useRef(new Set());
@@ -339,7 +341,7 @@ function DressModal({ v, game, i, setI, onClose }) {
                 {bubble && <p className="say" key={bubble.t}>{bubble.text}</p>}
               </div>
               <Seg small label="미리보기 동작" value={pose} options={POSES} onChange={(p) => { setPose(p); setEvp(null); }} />
-              <button type="button" className="ev-btn" onClick={() => { const e = evList[evp ? (evList.findIndex((x) => x.id === evp.id) + 1) % evList.length : 0]; setBubble(null); setEvp({ id: e.id, t0: performance.now() }); }}>🎲 랜덤 이벤트 보기</button>
+              <button type="button" className="ev-btn" onClick={() => { evK.current += 7; const e = evList[evK.current % evList.length]; setBubble(null); setEvp({ id: e.id, t0: performance.now() }); }}>🎲 랜덤 이벤트 보기</button>
             </div>
             <div className="slots">{L[1].map(slot)}</div>
             <dl className="kdesc"><dd className="t">{AGE_DESC[c.age]}</dd><dt className="pro">장점</dt><dd>{AGE_PROS[c.age][0]}</dd><dt className="con">패널티</dt><dd>{AGE_PROS[c.age][1]}</dd></dl>
@@ -583,6 +585,11 @@ export default function App() {
   // 꾸미기 완료: 바꾼 사람만 출발선에서 "새롭게 태어났다", 모두 바꿨으면 다 같이 점프하며 한마디
   const onDressClose = (changed, done) => {
     setDressing(-1);
+    // 인원이 많아 캔버스가 화면 밖에 있으면 캔버스로 내려가 출발선 반응이 보이게
+    setTimeout(() => {
+      const r = canvasRef.current?.getBoundingClientRect();
+      if (r && (r.top < 0 || r.bottom > window.innerHeight)) canvasRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
     if (!done || !changed.size) return;
     const all = changed.size >= v.n;
     for (const k of changed) if (k < v.n) game().react(k, all ? 'rebornAll' : 'reborn', true);
