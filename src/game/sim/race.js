@@ -192,7 +192,7 @@ export function setup() {
     }
   }
   G.specialTraps.sort((a, b) => a.x - b.x);
-  // 상자 열이 허들·물웅덩이·스프링·새 함정(앞뒤 90)이나 진흙 위에 있으면 앞뒤로 60씩(0, +60, −60, … ±360) 빈자리를 찾아 옮기고, 없으면 그 열은 뺌
+  // 상자 열이 허들·물웅덩이·스프링·새 함정(앞뒤 90)이나 진흙 위에 있으면 앞뒤로 60씩(0, +60, −60, … ±600) 빈자리를 찾아 옮기고, 없으면 그 열은 뺌
   // 열을 dx만큼 옮겼을 때 그 열 상자 중 하나라도 장애물에 닿는지: 허들은 그 상자 깊이에서의 사선 위치(앞뒤 45), 물웅덩이·스프링·새 함정은 앞뒤 70, 진흙은 구간 앞뒤 40
   const busy = (col, dx) => G.boxes.some(b => {
     if (b.col !== col) return false;
@@ -201,7 +201,7 @@ export function setup() {
       G.specialTraps.some(t => Math.abs(t.x - x) < 70) || G.muds.some(z => x > z.x0 - 40 && x < z.x1 + 40);
   });
   for (const col of [...new Set(G.boxes.map(b => b.col))]) {
-    const dx = [0, 60, -60, 120, -120, 180, -180, 240, -240, 300, -300, 360, -360].find(v => !busy(col, v) && col + v > 600 && col + v < TRACK - 300);
+    const dx = [0, ...Array.from({ length: 20 }, (_, k) => (k >> 1) * 60 + 60).map((v, k) => (k % 2 ? -v : v))].find(v => !busy(col, v) && col + v > 600 && col + v < TRACK - 300);
     if (dx === undefined) G.boxes = G.boxes.filter(b => b.col !== col);
     else if (dx) for (const b of G.boxes) if (b.col === col) b.x += dx;
   }
