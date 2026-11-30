@@ -81,27 +81,27 @@ export function setup() {
     cad: R(.92, 1.08)
   }));
   if (G.mode === 'item') {
-    // 아이템 상자: 380~520 간격의 열마다 (인원 − 1)개를 깊이 방향으로 고르게, 앞뒤로 엇갈린 지그재그(x 40 차이)
+    // 아이템 상자: 1100~1500 간격의 지점마다 (인원 − 1)개를 깊이 방향으로 고르게, 앞뒤로 엇갈린 지그재그(x 60 차이)
     // 장애물과 겹친 열은 장애물을 다 놓은 뒤(setup 끝) 앞으로 옮김
     const boxCount = Math.max(0, G.n - 1);
     const boxDepths = Array.from({ length: boxCount }, (_, i) => boxCount === 1
       ? G.GD / 2
       : 20 + i * (G.GD - 40) / (boxCount - 1));
-    let bx = R(800, 1000);
-    while (boxCount > 0 && bx < TRACK - 400) {
+    let bx = R(900, 1100);
+    while (boxCount > 0 && bx < TRACK - 500) {
       for (let i = 0; i < boxCount; i++) G.boxes.push({
         col: bx,
-        x: bx + (i % 2) * 40,
+        x: bx + [0, 30, 60, 30][i % 4], // 0→30→60→30 톱니로 트랙 폭을 지그재그로 덮음
         d: boxDepths[i],
         t: 0
       });
-      bx += R(380, 520);
+      bx += R(1100, 1500);
     }
   }
   // 장애물을 끈 경기는 허들·물웅덩이·진흙·스프링 발판을 만들지 않음
   let x = G.obstacles === false ? TRACK : R(700, 850);
   // 장애물: 허들(점프로 넘음), 물웅덩이(달려서 지나가며 잠깐 느려짐)
-  // 허들은 레인마다 한 칸씩 사선으로 늘어섬. 걸려 넘어진 칸은 쓰러져서 그 레인은 다음 사람부터 그냥 통과
+  // 허들은 일부 레인에만 한 칸씩 사선으로 늘어섬. 걸려 넘어진 칸은 쓰러져 다음 사람부터 그냥 통과
   while (x < TRACK - 400) {
     // 두 번째 장애물부터 17% 확률로 물웅덩이, 나머지는 허들. 장애물 간격은 450~800
     const w = G.traps.length >= 2 && Math.random() < .17;
@@ -113,14 +113,16 @@ export function setup() {
       x: x,
       type: 'hurdle',
       s: .45,
-      u: Array.from({
-        length: G.n
-      }, (_, k) => ({
+      u: Array.from({ length: G.n }, (_, k) => R(0, 1) < .6 ? ({
         d: laneD(k),
         down: false,
         ft: 0
-      }))
+      }) : null)
     };
+    if (!w && !trap.u.some(Boolean)) {
+      const k = Math.floor(R(0, G.n));
+      trap.u[k] = { d: laneD(k), down: false, ft: 0 };
+    }
     G.traps.push(trap);
     x += R(450, 800);
   }
@@ -274,7 +276,8 @@ export function setup() {
       et: 0,
       evL: 0,
       evAt: -1,
-      evId: ''
+      evId: '',
+      ghost: false
     });
   }
   // 랜덤 이벤트: 약 60%가 트랙 15~80% 지점 중 한 곳에서 한 번. 좋은 일·나쁜 일 반반, 공통 + 자기 종류 중에서
@@ -297,6 +300,15 @@ export function update(dt) {
       r.speed *= Math.pow(.03, dt);
       r.x += r.speed * dt;
       continue;
+    }
+    // 꼴찌가 확정되고 결승선이 800보다 더 남으면 장애물 무시 모드로 질주
+    if (!r.ghost && G.n > 1 && G.fin.length === G.n - 1 && TRACK - r.x > 800) {
+      r.ghost = true;
+      r.stun = r.trip = r.spr = r.hop = r.float = r.h = r.splashT = r.coneT = r.balloonT = r.fanT = r.slickT = r.trashT = r.drumT = r.conveyorT = r.zap = 0;
+      r.slow = 0;
+      r.inMud = false;
+      r.pull = null;
+      say(r, r.age === 'r' ? '장애물 무시 모드' : '이제 장애물은 안 봐!');
     }
     // 쿨다운·무적·감속과 각 함정·아이템 효과 시간을 dt만큼 줄임
     r.cool -= dt;
@@ -385,7 +397,7 @@ export function update(dt) {
       // 탈것을 타고 있으면 탈것 배율(m)을 곱함
       if (r.veh) m *= r.veh.m;
       // 진흙 구역: 낮게 있으면 느려짐(로봇 .42, 장화 .85, 그 밖 .55). 제트팩·택시·점프화는 면제
-      const mud = r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && G.muds.some(z => r.x >= z.x0 && r.x <= z.x1);
+      const mud = !r.ghost && r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && G.muds.some(z => r.x >= z.x0 && r.x <= z.x1);
       if (mud) {
         m *= r.age === 'r' ? .42 : r.boots > 0 || r.veh && r.veh.k === 'boots' ? .85 : .55;
         if (!r.inMud) say(r, r.age === 'r' ? '오작동!' : '진흙!');
@@ -409,7 +421,7 @@ export function update(dt) {
     if (r.pull) {
       r.pull.t -= dt;
       const v = r.pull.v;
-      if (r.pull.t <= 0 || v.fin) r.pull = null;else {
+      if (r.pull.t <= 0 || v.fin || v.ghost) r.pull = null;else {
         r.x += 150 * dt;
         v.x -= 150 * dt;
         if (v.x < -BACK) v.x = -BACK;
@@ -433,12 +445,13 @@ export function update(dt) {
       r.h = 58 + Math.sin(G.clock * 8 + r.i) * 4;
     }
     // 기절·염력·스프링에 튕기는 중이 아닐 때만 점프 판단과 함정 충돌을 처리
-    if (r.stun <= 0 && r.float <= 0 && r.hop <= 0) {
+    if (!r.ghost && r.stun <= 0 && r.float <= 0 && r.hop <= 0) {
       // jump AI
       // 점프 판단(AI): 앞의 허들이 가까우면 확률(skill)로 점프를 시작. 물웅덩이·진흙·새 함정은 점프 없이 달려서 지나감
       if (r.jt < 0 && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && !r.jumpBoots) {
         for (let k = 0; k < G.traps.length; k++) {
-          if (G.traps[k].type === 'water' || G.traps[k].u && unitAt(G.traps[k], r.d).down) continue;
+          const t = G.traps[k], u = t.u ? unitAt(t, r.d) : null;
+          if (t.type === 'water' || t.u && (!u || u.down)) continue;
           const d = hx(G.traps[k], r.d) - r.x;
           if (d > 0) {
             if (d < 260) {
@@ -465,7 +478,7 @@ export function update(dt) {
         for (const t of G.traps) {
           if (t.lifted > 0) continue;
           const u = t.u ? unitAt(t, r.d) : null;
-          if (u && u.down) continue;
+          if (t.u && (!u || u.down)) continue;
           if (Math.abs(r.x - hx(t, r.d)) < (u ? 14 : 22)) {
             if (u) {
               u.down = true;
@@ -553,7 +566,7 @@ export function update(dt) {
           r.h = 0;
           r.spr = 0;
         }
-      } else if (r.hop <= 0 && r.inv <= 0 && r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi'))) for (let si = 0; si < G.springs.length; si++) {
+      } else if (!r.ghost && r.hop <= 0 && r.inv <= 0 && r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi'))) for (let si = 0; si < G.springs.length; si++) {
         const sp = G.springs[si];
         // 발판마다 주자당 한 번만 작동(sh 비트). 풍선이 있으면 한 번 떠서 넘어감
         if (!(r.sh & 1 << si) && r.d >= sp.d0 && r.d <= sp.d1 && Math.abs(r.x - (sp.x - (r.d - (sp.d0 + sp.d1) / 2) * sp.s)) < 18) {
@@ -619,7 +632,7 @@ export function update(dt) {
       if (r.boots > 0) r.boots = Math.max(0, r.boots - dt);
       if (r.balloon > 0) r.balloon = Math.max(0, r.balloon - dt);
       // 빈손·탈것 없음·기절 아님이면 상자를 집음. 상자는 6초 뒤 다시 나옴
-      if (!r.item && !r.veh && r.stun <= 0) for (const b of G.boxes) if (b.t <= 0 && Math.abs(b.x - r.x) < 20 && Math.abs(b.d - r.d) < 20) {
+      if (!r.ghost && !r.item && !r.veh && r.stun <= 0) for (const b of G.boxes) if (b.t <= 0 && Math.abs(b.x - r.x) < 20 && Math.abs(b.d - r.d) < 20) {
         b.t = 6;
         sfx('pop');
         // 로봇은 30% 확률로 아이템 대신 배터리를 40 충전
@@ -659,7 +672,7 @@ export function update(dt) {
         if (r.item.d <= 0) useItem(r);
       }
       // 바나나: 설치 후 g초가 지나야 밟히고, 밟으면 1.5초 무적과 0.9초 스턴(방패는 막음)
-      if (r.inv <= 0 && r.h < 14 && r.stun <= 0) for (let k = 0; k < G.bananas.length; k++) {
+      if (!r.ghost && r.inv <= 0 && r.h < 14 && r.stun <= 0) for (let k = 0; k < G.bananas.length; k++) {
         const b = G.bananas[k];
         if (b.g <= 0 && Math.abs(b.x - r.x) < 16 && Math.abs(b.d - r.d) < 18) {
           G.bananas.splice(k, 1);
@@ -682,11 +695,11 @@ export function update(dt) {
   }
   // shoving and grabbing
   for (const a of G.racers) {
-    if (a.fin || a.stun > 0 || a.cool > 0) continue;
+    if (a.fin || a.ghost || a.stun > 0 || a.cool > 0) continue;
     let v = null,
       bd = 1e9;
     for (const o of G.racers) {
-      if (o === a || o.fin) continue;
+      if (o === a || o.fin || o.ghost) continue;
       const dx = o.x - a.x,
         dd = o.d - a.d;
       if (Math.abs(dx) < 44 && Math.abs(dd) < 26) {
@@ -730,7 +743,7 @@ export function update(dt) {
   if (G.loseT >= 0) G.loseT += dt;
   for (const sp of G.springs) if (sp.t > 0) sp.t -= dt;
   // 쓰러진 허들 칸은 ft가 1까지 넘어가는 애니메이션
-  for (const t of G.traps) if (t.u) for (const u of t.u) if (u.down && u.ft < 1) u.ft = Math.min(1, u.ft + dt * 4);
+  for (const t of G.traps) if (t.u) for (const u of t.u) if (u && u.down && u.ft < 1) u.ft = Math.min(1, u.ft + dt * 4);
   // 말풍선(b: 주자, cr: 관중)은 약 1.8초, 떠오르는 글자는 1초
   for (const f of G.fx) f.t += dt * (f.b || f.cr ? .55 : 1);
   // 포탈·번개 선의 남은 시간을 줄이고, 다 된 것은 목록에서 뺌

@@ -45,7 +45,7 @@ export function useItem(r) {
   } else if (k === 'stun') {
     // 스턴건: 앞 600 안에서 가장 가까운 주자를 1.3초 멈춤(방패는 막음). 대상이 없으면 아이템을 남겨 두고 다시 확인
     let v = null, bd = 600;
-    for (const o of G.racers) if (o !== r && !o.fin && o.x > r.x && o.x - r.x <= bd) {
+    for (const o of G.racers) if (o !== r && !o.fin && !o.ghost && o.x > r.x && o.x - r.x <= bd) {
       bd = o.x - r.x;
       v = o;
     }
@@ -81,7 +81,7 @@ export function useItem(r) {
     say(r, '가볍게 점프!');
   } else if (k === 'lightning') {
     // 번개: 나보다 앞선 주자 전원을 0.8초 감속(zap). 방패는 막음
-    for (const o of G.racers) if (o !== r && !o.fin && o.x > r.x) {
+    for (const o of G.racers) if (o !== r && !o.fin && !o.ghost && o.x > r.x) {
       if (!shieldHit(o)) { o.zap = .8; hitBubble(o, r, '번개'); }
     }
     r.item = null;
@@ -89,7 +89,7 @@ export function useItem(r) {
   } else if (k === 'telekinesis') {
     // 염력: 가장 가까운 앞 주자를 1.2초 띄우고, 가장 가까운 앞 함정을 1.2초 들어 올려 무력화
     let v = null, bd = 900;
-    for (const o of G.racers) if (o !== r && !o.fin && o.x > r.x && o.x - r.x < bd) {
+    for (const o of G.racers) if (o !== r && !o.fin && !o.ghost && o.x > r.x && o.x - r.x < bd) {
       bd = o.x - r.x;
       v = o;
     }

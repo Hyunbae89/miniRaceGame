@@ -134,8 +134,8 @@ export function drawRace() {
         G.ctx.stroke();
       }
     } else {
-      // 허들: 레인마다 한 칸, 사선으로 늘어섬(위 레인부터 그려 아래 칸이 앞에 보이게)
-      for (const u of t.u) hurdle(hx(t, u.d) - G.camX + OFF, GT + 16 + u.d + 4, u.down, u.ft);
+      // 허들: 일부 레인에만 한 칸씩 사선으로 놓임(위 레인부터 그려 아래 칸이 앞에 보이게)
+      for (const u of t.u) if (u) hurdle(hx(t, u.d) - G.camX + OFF, GT + 16 + u.d + 4, u.down, u.ft);
     }
     if (t.lifted > 0) G.ctx.restore();
   }
@@ -471,6 +471,11 @@ export function drawRace() {
       chg: r.chg,
       rp: r.stun > 0 ? 1 - r.stun / 3.6 : 0
     });
+    if (r.ghost) {
+      G.ctx.strokeStyle = 'rgba(180,235,255,' + (.18 + (Math.sin(G.clock * 5 + r.i) + 1) * .08) + ')';
+      G.ctx.lineWidth = 2;
+      G.ctx.beginPath(); G.ctx.ellipse(px, py - 25, 23, 37, 0, 0, 7); G.ctx.stroke();
+    }
     // 랜덤 이벤트 연출 효과
     if (e) evFx(r.ev, px, py, eq, performance.now() / 1000);
     // 상태 표시: 방패(파란 타원), 휠체어(파란 테두리), 염력(보라 원), 번개(노란 번개)
