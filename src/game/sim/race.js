@@ -3,6 +3,7 @@ import { push } from "../engine.js";
 import { useItem } from "./items.js";
 import { robotStep } from "./robot.js";
 import { EV, eventPool, evCrowd, evLines } from "../events.js";
+import { sfx } from "../sound.js";
 import { G } from "../state.js";
 import { R, hsh } from "../util.js";
 export function say(r, t) {
@@ -270,6 +271,8 @@ export function update(dt) {
           q = Math.random();
         r.mult = q < (late ? .45 : .35) ? R(1.3, 1.7) : q < .7 ? R(.5, .75) : R(.95, 1.15);
         r.change = R(.6, 1.8) * (r.age === 'a' && r.mult > 1.2 ? 1.5 : 1);
+        // 아이템전은 아이템이 속도 변화를 맡으므로 질주·지침 없이 보통 속도(난수는 똑같이 써서 다른 계산 순서는 그대로)
+        if (G.mode === 'item') r.mult = 1;
       }
       const gap = lead - r.x;
       let m = r.mult + Math.min(gap / 450, 1) * .28 - (gap < 1 ? .08 : 0);
@@ -422,6 +425,7 @@ export function update(dt) {
           r.pull = null;
           r.inv = r.spr + .6;
           sp.t = .4;
+          sfx('boing');
           say(r, '뿅! 뒤로~');
           break;
         }
@@ -593,6 +597,7 @@ export function liveRank() {
   return a;
 }
 export function finish() {
+  sfx('clap');
   G.state = 'podium';
   G.pt = 0;
   G.conf = [];

@@ -390,12 +390,22 @@ export function drawRace() {
           G.ctx.fillText('★', px + Math.cos(a) * 14, py - 58 + Math.sin(a) * 4);
         }
       } else if (G.state === 'run' || G.state === 'replay') {
-        if (r.mult > 1.2) {
-          G.ctx.fillStyle = '#16895a';
-          G.ctx.fillText('▲', px + 26, py - 30);
-        } else if (r.mult < .8) {
-          G.ctx.fillStyle = '#c0392b';
-          G.ctx.fillText('▼', px + 26, py - 30);
+        // 지친 상태: 이마 옆에 땀방울이 맺혀 흘러내림(질주는 자세·속도선으로 보여서 표시 없음)
+        if (r.mult < .8 && r.age !== 'r') {
+          const t = (G.clock * 1.6 + r.i * .37) % 1,
+            sx = px + 11,
+            sy = py - 54 + t * 10;
+          G.ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+          G.ctx.fillStyle = '#7fd0ff';
+          G.ctx.beginPath();
+          G.ctx.moveTo(sx, sy - 7);
+          G.ctx.quadraticCurveTo(sx + 5, sy, sx, sy + 3.4);
+          G.ctx.quadraticCurveTo(sx - 5, sy, sx, sy - 7);
+          G.ctx.fill();
+          G.ctx.strokeStyle = '#2e86de';
+          G.ctx.lineWidth = .8;
+          G.ctx.stroke();
+          G.ctx.globalAlpha = 1;
         }
       }
     }
