@@ -3,17 +3,20 @@ import { antenna, backUnit, hazard, robotFoot } from "./accessories.js";
 import { fk, limb } from "./character.js";
 import { G } from "../state.js";
 import { vrand, rr, shade } from "../util.js";
+// 머리 눈 표시등: 상태(f)에 따라 색과 글자(REBOOT·ERROR·LOW 등)를 그림
 export function led(f, now, o, eye) {
   const c = f === 'hot' || f === 'sad' ? '#ff6a5a' : f === 'low' || f === 'error' ? '#ffd166' : eye || '#5ff5c8';
   G.ctx.fillStyle = c;
   G.ctx.strokeStyle = c;
   G.ctx.lineWidth = 1.1;
   G.ctx.lineCap = 'square';
+  // 머리 위 글자를 한 줄 가운데에 씀
   const tx = s => {
     G.ctx.font = 'bold 4.3px monospace';
     G.ctx.textAlign = 'center';
     G.ctx.fillText(s, 0, -43.6);
   };
+  // 재부팅: 잡음 줄, REBOOT 글자, 진행 막대
   if (f === 'reboot') {
     for (let k = 0; k < 4; k++) {
       if (vrand() < .6) {
@@ -72,6 +75,7 @@ export function led(f, now, o, eye) {
     G.ctx.fillRect(2, bl ? -47 : -48.5, 2.2, bl ? .6 : 2.2);
     G.ctx.fillRect(-2, -43.6, 4, .9);
   }
+  // 우승 표시: 머리 위 왕관 모양
   if (o.win) {
     G.ctx.fillStyle = '#ffd166';
     G.ctx.beginPath();
@@ -88,12 +92,14 @@ export function led(f, now, o, eye) {
   }
   G.ctx.lineCap = 'round';
 }
+// 로봇 몸체 그리기: 다리·발 → 뒤쪽 팔 → 등 장비 → 몸통 → 목 → 머리 → 앞쪽 팔 → 환호 폭죽 순
 export function robotBody(P, r, o, f, now) {
   const metal = '#b4c0ca',
     dark = '#7d8a95',
     joint = '#4b5863',
     an = G.anim[r.i],
     sp = an ? an.bag : 0;
+  // 다리 두 개: 무릎 위치를 구해 관절과 발을 이어 그림
   for (let s = 0; s < 2; s++) {
     const lg = P.legs[s],
       legCol = s ? dark : shade('#7d8a95', .3),
@@ -123,17 +129,22 @@ export function robotBody(P, r, o, f, now) {
     G.ctx.beginPath();
     G.ctx.arc(kn[0], kn[1], 1.8, 0, 7);
     G.ctx.fill();
+    // 발 장비가 있으면 그 모양으로, 없으면 기본 발판을 그림
     if (r.foot) robotFoot(r.foot, e[0], e[1], Math.max(0, Math.min(1, (P.lift - e[1] - .5) / 4)), s ? joint : shade(joint, .25), legCol);else {
       rr(e[0] - 3, e[1] - 2.4, 8.5, 3.6, 1);
       G.ctx.fill();
     }
   }
+  // 상체 기울기 적용: 목(-14) 근처를 축으로 돌림
   G.ctx.save();
   G.ctx.translate(0, -14);
   G.ctx.rotate(P.lean);
   G.ctx.translate(0, 14);
+  // 뒤쪽 팔(몸통보다 먼저 그려 뒤에 보이게)
   limb(-1.5, -29, P.arms[0].u, ARM1, P.arms[0].u + P.arms[0].f, ARM2, 4, shade(metal, .35));
+  // 등 장비(제트팩·코어 탱크)
   if (r.back) backUnit(r.back, r, sp, o.run, now, joint);
+  // 부스터가 켜져 있으면 뒤쪽에 불꽃을 그림
   if (o.boost > 0) {
     const fl = 9 + vrand() * 7;
     G.ctx.fillStyle = '#ff9f1c';
@@ -149,17 +160,20 @@ export function robotBody(P, r, o, f, now) {
     G.ctx.lineTo(-8, -21.5);
     G.ctx.fill();
   }
+  // 몸통: 금속 상자, 옷 색 패널, 열 표시등
   G.ctx.fillStyle = metal;
   rr(-8, -34, 16, 21, 3);
   G.ctx.fill();
   G.ctx.fillStyle = r.color;
   rr(-5, -30, 10, 8, 2);
   G.ctx.fill();
+  // 열(과열) 정도에 따라 표시등 색을 초록에서 빨강으로 바꿈
   const ht = Math.min(1, (o.heat || 0) / 100);
   G.ctx.fillStyle = 'rgb(' + Math.round(80 + 175 * ht) + ',' + Math.round(220 - 170 * ht) + ',90)';
   G.ctx.beginPath();
   G.ctx.arc(0, -18, 1.6, 0, 7);
   G.ctx.fill();
+  // 과열 상태면 몸통 위에 붉은 막을 깜빡이며 덧씀
   if (o.ovh > 0) {
     G.ctx.fillStyle = 'rgba(255,70,40,' + (.25 + .15 * Math.sin(now * 14)) + ')';
     rr(-8, -34, 16, 21, 3);
@@ -179,6 +193,7 @@ export function robotBody(P, r, o, f, now) {
   G.ctx.translate(0, -45);
   G.ctx.rotate(P.head + (o.cheer || o.win || o.swagger ? now * 6 % (Math.PI * 2) : 0));
   G.ctx.translate(0, 45);
+  // 안테나: 장비가 있으면 그 모양, 없으면 기본 안테나
   if (r.ant) antenna(r.ant, r.antC, Math.max(-6, Math.min(6, sp * 8 - (o.run ? 2.5 : 0))), now, joint);else {
     G.ctx.strokeStyle = joint;
     G.ctx.lineWidth = 1.4;
@@ -191,6 +206,7 @@ export function robotBody(P, r, o, f, now) {
     G.ctx.arc(0, -58.5, 1.7, 0, 7);
     G.ctx.fill();
   }
+  // 머리 상자와 눈 화면(눈 표시등은 led가 그림)
   G.ctx.fillStyle = metal;
   rr(-9, -53, 18, 15, 4);
   G.ctx.fill();
@@ -199,6 +215,7 @@ export function robotBody(P, r, o, f, now) {
   G.ctx.fill();
   led(f, now, o, r.eye);
   G.ctx.restore();
+  // 앞쪽 팔과 손 관절(몸통 위에 그려짐)
   const hand = limb(1.5, -29, P.arms[1].u, ARM1, P.arms[1].u + P.arms[1].f, ARM2, 4, metal);
   G.ctx.fillStyle = joint;
   G.ctx.beginPath();
@@ -220,6 +237,7 @@ export function robotBody(P, r, o, f, now) {
   }
   G.ctx.restore();
 }
+// 배터리 표시: 잔량 막대, 과열이면 테두리 빨강, 충전 중이면 번개
 export function drawBattery(x, y, r) {
   const b = Math.max(0, Math.min(100, r.bat)) / 100;
   G.ctx.fillStyle = 'rgba(255,255,255,.85)';
@@ -233,6 +251,7 @@ export function drawBattery(x, y, r) {
   G.ctx.fillRect(x + 16, y + 2.5, 2, 3);
   G.ctx.fillStyle = b > .5 ? '#2fb67c' : b > .2 ? '#f2b705' : '#e4572e';
   G.ctx.fillRect(x + 1.5, y + 1.5, 13 * b, 5);
+  // 충전 중이면 번개 표시를 350ms씩 깜빡임
   if (r.chg > 0 && performance.now() % 600 < 350) {
     G.ctx.fillStyle = '#1e2b33';
     G.ctx.font = '9px sans-serif';

@@ -11,13 +11,17 @@ export function focusR() {
   for (const r of G.racers) if (!r.fin && (!f || r.x > f.x)) f = r;
   return f || G.fin[G.fin.length - 1] || null;
 }
+// 매 프레임 카메라를 목표 위치 쪽으로 조금씩 옮김(수동 조작 중이면 드래그 목표로)
 export function updateCam(dt) {
+  // 드래그로 조작 중이면 자동 추적 대신 드래그 목표로 옮김
   if (G.manual) {
     G.camX += (G.mt - G.camX) * Math.min(1, dt * 10);
     return;
   }
+  // 따라갈 캐릭터의 x좌표(트랙 끝을 넘지 않게 자름)
   const f = focusR(),
     lead = f ? Math.min(f.x, TRACK) : 0;
+  // 선두가 화면의 58% 지점에 오도록 목표 위치 계산, 트랙 양끝을 넘지 않게 자름
   const t = Math.max(0, Math.min(lead - G.W * .58, TRACK - G.W * .75));
   G.camX += (t - G.camX) * Math.min(1, dt * 6);
 }
@@ -31,9 +35,12 @@ export function seek(e) {
   push();
 }
 // 레이스 중 캔버스 직접 조작: 누르면 그 지점을 화면 가운데로, 누른 채 끌면 잡아끌듯 이동, 떼면 자동 카메라로 복귀
+// 카메라가 갈 수 있는 가장 오른쪽 위치(트랙 끝 - 화면 75%)
 const camMax = () => TRACK - G.W * .75;
+// 화면 좌표(clientX)를 캔버스 내부 좌표로 바꿈
 const toCanvasX = (e) => { const b = G.cv.getBoundingClientRect(); return (e.clientX - b.left) * G.W / b.width; };
 export function camDown(e) {
+  // 누르면 그 지점이 화면 가운데 오도록 목표를 잡고 드래그 시작
   const x = toCanvasX(e),
     wx = G.camX + x - OFF;
   G.mt = Math.max(0, Math.min(camMax(), wx + OFF - G.W / 2));
@@ -41,11 +48,13 @@ export function camDown(e) {
   G.manual = true;
   push();
 }
+// 끄는 동안 마우스가 움직인 만큼 목표 카메라를 반대로 옮김
 export function camMove(e) {
   const x = toCanvasX(e);
   G.mt = Math.max(0, Math.min(camMax(), G.mt - (x - G.grabX)));
   G.grabX = x;
 }
+// 손을 떼면 수동 조작을 끝내고 자동 카메라로 돌아감
 export function camUp() {
   if (!G.manual) return;
   G.manual = false;

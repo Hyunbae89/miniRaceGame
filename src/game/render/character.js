@@ -25,6 +25,7 @@ export function limb(x, y, a1, l1, a2, l2, w, col) {
   G.ctx.stroke();
   return [p[2], p[3]];
 }
+// 사람 팔다리: 두 마디를 굵기가 다른 사다리꼴로 이어 그리고 관절에 둥근 점을 찍음
 function humanLimb(x, y, a1, l1, a2, l2, w1, w2, w3, col) {
   const c = G.ctx,
     p = fk(x, y, a1, l1, a2, l2),
@@ -53,9 +54,11 @@ function humanLimb(x, y, a1, l1, a2, l2, w1, w2, w3, col) {
   c.fill();
   return [p[2], p[3]];
 }
+// 발끝이 닿는 높이(발 y)를 구함
 export function footY(lg, s) {
   return fk(HIPS[s], -14, lg.t, LEG, lg.t - lg.k, LEG)[3];
 }
+// 빠진 값은 기본값을 채운 자세 객체를 만듦
 export function pose(legs, arms, o) {
   return Object.assign({
     legs: legs,
@@ -68,6 +71,7 @@ export function pose(legs, arms, o) {
     head: 0
   }, o || {});
 }
+// 걸음 위상 phi로 다리·팔 자세를 만듦(보폭·무릎·팔 계수는 p로 받음)
 export function gait(phi, p) {
   const A = .55 * p.stride,
     legs = [],
@@ -87,6 +91,7 @@ export function gait(phi, p) {
   }
   return pose(legs, arms);
 }
+// 두 자세를 w 비율로 섞음(표정 말고 몸 관절만)
 export function mixPose(a, b, w) {
   const m = (x, y) => lerp(x, y, w);
   return {
@@ -236,10 +241,13 @@ export function drawPerson(px, py, r, o) {
     ch = r.age === 'c',
     fe = r.gender === 'f',
     v = o.veh;
+  // 탈것에 앉았는지, 자전거형인지 구분
   const seat = v === 'moto' || v === 'cart' || v === 'wheel',
     ride = v === 'bike' || v === 'kick' || v === 'ekick';
+  // 머리색·피부색은 참가자 번호로 고정해 매번 같게 함
   const hair = el ? '#d8d8d8' : HAIR[r.i % HAIR.length],
     skin = SKIN[r.i % SKIN.length];
+  // 참가자별 애니메이션 상태(없으면 새로 만듦)
   const an = G.anim[r.i] || (G.anim[r.i] = {
     kind: '',
     prev: null,
@@ -256,6 +264,7 @@ export function drawPerson(px, py, r, o) {
     bv: 0,
     scarf: null
   });
+  // 개인 차이(보폭·팔·기울기·박자) 계수. 없으면 1
   const q = G.quirks[r.i] || {
       stride: 1,
       arm: 1,
@@ -263,12 +272,14 @@ export function drawPerson(px, py, r, o) {
       cad: 1
     },
     ap = AGEP[r.age] || AGEP.a;
+  // 걸음에 쓸 보폭·무릎·팔 값(질주면 더 크게)
   const gp = {
     stride: ap.stride * q.stride * (o.sprint ? 1.15 : 1),
     knee: ap.knee,
     arm: ap.arm * q.arm * (o.sprint ? 1.15 : 1)
   };
   const lean0 = ap.lean * q.lean * (o.sprint ? 1.4 : 1);
+  // 로봇 여부와 걸음 위상(ph)을 계산
   const robo = r.age === 'r',
     ph0 = (o.ph || 0) * ap.cad * q.cad,
     STEP = Math.PI / 4;
@@ -276,6 +287,7 @@ export function drawPerson(px, py, r, o) {
   const phi = robo ? Math.round(ph0 / STEP) * STEP : ph0,
     now = performance.now() / 1000,
     h = o.h || 0;
+  // 위로 올라가는 중인지(예비 동작 판단에 씀)
   const rising = h > an.prevH;
   // 착지 감지: 공중에 있다가 내려오면 눌렸다가 살짝 늘어나며 반동(0.34초)
   if (an.prevH > 3 && h <= .5) {
@@ -301,6 +313,7 @@ export function drawPerson(px, py, r, o) {
   let kind,
     P,
     f = 'n';
+  // 넘어짐: 발이 걸려 몸이 뒤로 젖혀짐(가장 먼저 검사)
   if (o.trip > 0) {
     kind = 'trip';
     const p = 1 - o.trip / (o.trip0 || 1.5),
@@ -323,6 +336,7 @@ export function drawPerson(px, py, r, o) {
     f = 'x';
   } else if (o.sad) {
     kind = 'sad';
+    // 우는 자세: 고개를 숙이고 팔을 얼굴 쪽으로
     P = pose([{
       t: -.05,
       k: .1
@@ -342,6 +356,7 @@ export function drawPerson(px, py, r, o) {
     f = 'cry';
   } else if (o.win) {
     kind = 'win';
+    // 이긴 사람 춤: 로봇은 점프, 어린이는 깡충, 어르신은 팔 흔들기, 성인은 주먹 펌프
     const beat = Math.sin(now * (el ? 5.5 : 6.5)), wave = Math.sin(now * 7.5);
     if (robo) {
       P = pose([{ t: .08 * beat, k: .12 }, { t: -.08 * beat, k: .12 }], [
@@ -365,6 +380,7 @@ export function drawPerson(px, py, r, o) {
     f = 'happy';
   } else if (o.cheer) {
     kind = 'cheer';
+    // 환호: 두 팔을 번쩍 듦
     const w = Math.sin(now * 10) * .15;
     P = pose([{
       t: -.06,
@@ -384,6 +400,7 @@ export function drawPerson(px, py, r, o) {
     f = 'happy';
   } else if (o.stun) {
     kind = 'stun';
+    // 멍한 자세(스턴): 비틀거리며 팔을 흔듦
     const s = Math.sin(now * 9);
     P = pose([{
       t: -.12,
@@ -404,6 +421,7 @@ export function drawPerson(px, py, r, o) {
     f = 'x';
   } else if (seat) {
     kind = 'seat';
+    // 탈것에 앉은 자세(무릎 굽힘, 몸은 탈것 위에)
     P = pose([{
       t: 1.25,
       k: 1.35
@@ -423,6 +441,7 @@ export function drawPerson(px, py, r, o) {
     f = o.sprint ? 'focus' : 'n';
   } else if (v === 'jet') {
     kind = 'jet';
+    // 제트 탈것 자세: 몸을 앞으로 기울이고 다리를 살짝 흔듦
     const s = Math.sin(now * 6) * .12;
     P = pose([{
       t: .15 + s,
@@ -442,6 +461,7 @@ export function drawPerson(px, py, r, o) {
     f = 'focus';
   } else if (o.ready) {
     kind = 'ready';
+    // 출발 준비 자세: 낮게 웅크리고 몸을 앞으로 기울임
     P = pose([{
       t: -.55,
       k: .85
@@ -461,6 +481,7 @@ export function drawPerson(px, py, r, o) {
     f = 'focus';
   } else if (h > 2 && !v) {
     kind = 'jump';
+    // 높이에 따라 달리기 자세에서 공중 자세로 서서히 바꿈(30까지)
     const a = Math.min(1, h / 30);
     P = mixPose(gait(phi, gp), pose([{
       t: .75,
@@ -496,6 +517,7 @@ export function drawPerson(px, py, r, o) {
     }), .8 * (1 - h / 14));
   } else if (o.run) {
     kind = ride ? 'ride' : 'run';
+    // 달리기: 걸음 자세. 탈것에 타면 앉은 자세로 바꿈
     P = gait(phi, ride ? {
       stride: .6,
       knee: .8,
@@ -517,6 +539,7 @@ export function drawPerson(px, py, r, o) {
       P.lift = m + ap.bob * 3.2 * Math.max(0, (Math.abs(Math.sin(phi)) - .55) / .45);
       P.head = .07 * ap.bob * Math.cos(2 * phi - .9);
     }
+    // 밀치기·당기기 동작: 손을 앞으로 뻗거나 몸 쪽으로 당김
     if (o.act === 'push') {
       const e = Math.min(1, (.4 - (o.actT || 0)) / .12);
       P.arms = [{
@@ -542,6 +565,7 @@ export function drawPerson(px, py, r, o) {
     if (o.act) kind += '-' + o.act;
   } else {
     kind = 'stand';
+    // 가만히 서 있는 자세: 숨 쉬듯 몸이 천천히 오르내림
     const b = Math.sin(now * 2.4);
     P = pose([{
       t: -.05,
@@ -560,7 +584,9 @@ export function drawPerson(px, py, r, o) {
       lean: el ? .2 : 0
     });
   }
+  // 우는 중이면 슬픈 자세가 아니어도 우는 표정으로
   if (o.cry && !o.sad && f === 'n') f = 'cry';
+  // 로봇 뽐내기: 몸을 좌우로 흔들고 팔을 번갈아 들어 올림
   if (robo && o.swagger) {
     const beat = Math.sin(now * 5.5), bounce = Math.max(0, Math.sin(now * 5.5));
     P.lean += .11 * beat;
@@ -568,6 +594,7 @@ export function drawPerson(px, py, r, o) {
     P.head += .16 * beat;
     P.arms = P.arms.map((arm, i) => ({ u: arm.u + (i ? -1 : 1) * .24 * beat, f: arm.f + .08 * Math.cos(now * 5.5) }));
   }
+  // 로봇 전용: 상태에 따라 머리 화면 문구(REBOOT·ERROR·LOW 등)와 표정을 고름
   if (robo) {
     if (kind === 'stun') P.rot = (vrand() - .5) * .05;
     f = o.stun ? 'reboot' : o.chg > 1.5 ? 'error' : o.chg > 0 ? 'low' : o.ovh > 0 ? 'hot' : o.cheer || o.win ? 'happy' : o.sad || f === 'cry' ? 'sad' : o.boost > 0 || f === 'focus' ? 'focus' : 'n';
@@ -590,9 +617,11 @@ export function drawPerson(px, py, r, o) {
       });
     }
   }
+  // 회전 효과(spr 남은 시간만큼 한 바퀴 돎)
   if (o.spr > 0) {
     P.rot = -(1 - o.spr / (o.spr0 || .75)) * Math.PI * 2;
   }
+  // 착지 반동: 눌렸다가 늘어나는 찌그러짐(0.34초)
   if (an.land > 0) {
     const u = 1 - an.land / .34;
     if (u < .55) {
@@ -614,17 +643,20 @@ export function drawPerson(px, py, r, o) {
     an.w = an.prev ? 0 : 1;
     an.kind = kind;
   }
+  // 이전 자세에서 새 자세로 넘어가는 진행도(0.25초) 갱신
   an.w = Math.min(1, an.w + G.fdt / .25);
   if (an.w < 1 && an.prev) P = mixPose(an.prev, P, easeIO(an.w));
   an.brake = Math.max(0, an.brake - G.fdt);
   if (an.brake > 0) P.lean -= .3 * Math.sin(Math.PI * (1 - an.brake / .4));
   // 랜덤 이벤트(o.ev)·편집 반응(o.rx): 자세를 덮어쓰고 표정을 정함(로봇의 놀람은 ERROR 화면)
   const xf = o.ev ? evPose(o.ev.id, P, o.ev.q, now) : o.rx && o.rx.mv ? reactPose(o.rx.mv, P, o.rx.p, o.rx.a, now) : null;
+  // 로봇 표정: 반응 결과가 x면 ERROR 화면, n이면 그대로 둠
   if (xf) f = robo ? xf === 'x' ? 'error' : xf === 'n' ? f : xf : xf;
   an.cur = P;
   // 머리카락 스프링: 몸이 튀면 반대로 처지고, 빠를수록 뒤로 날림
   const lv = (P.lift - an.prevLift) / Math.max(G.fdt, 1e-3);
   an.prevLift = P.lift;
+  // 속도 값(머리카락·목도리 흔들림에 씀)
   const spd = o.run ? o.sprint ? 1.5 : 1 : 0,
     target = .15 + .55 * spd + lv * .012;
   an.hv += (140 * (target - an.hair) - 11 * an.hv) * Math.min(G.fdt, .05);
@@ -636,6 +668,7 @@ export function drawPerson(px, py, r, o) {
   // 이 스프링 값은 가방 말고도 비니 방울, 로봇 안테나·푯말·탱크 액체 흔들림에 같이 씀
   an.bv += (160 * (-lv * .02 - an.bag) - 9 * an.bv) * sdt;
   an.bag += an.bv * sdt;
+  // 캐릭터 크기 배율(어린이는 작게)
   const sc = 1.15 * (ch ? .82 : 1);
   // 속도선: 질주 중 몸 뒤로
   if (o.sprint && o.run && !seat) {
@@ -657,7 +690,9 @@ export function drawPerson(px, py, r, o) {
   G.ctx.translate(px, py);
   G.ctx.scale(o.flip ? -sc : sc, sc);
   G.ctx.lineCap = 'round';
+  // 탈것이 있으면 몸보다 먼저 그림
   if (v) drawVeh(v, o.t || 0);
+  // 탈것마다 몸을 올리는 높이
   G.ctx.translate(0, -({
     bike: 6,
     moto: 7,
@@ -667,8 +702,10 @@ export function drawPerson(px, py, r, o) {
   G.ctx.translate(0, -P.lift);
   G.ctx.rotate(P.rot);
   G.ctx.scale(P.sx, P.sy);
+  // 발 위치와 손 위치를 기록해 두었다가 흙먼지·지팡이에 씀
   let feet = [],
     hand = [0, 0];
+  // 몸 그리기: 로봇은 robot.js, 사람은 아래 블록
   if (robo) robotBody(P, r, o, f, now);else {
     // 다리: 뒤쪽은 한 톤 어둡게
     for (let s = 0; s < 2; s++) {
@@ -678,22 +715,26 @@ export function drawPerson(px, py, r, o) {
       G.ctx.beginPath();
       G.ctx.ellipse(e[0] + 1.6, e[1], 4.5, 2, (lg.t - lg.k) * -.35, 0, 7);
       G.ctx.fill();
+      // 신발 장비가 있으면 발 모양을 덧그림
       if (r.shoe) {
         const k = fk(HIPS[s], -14, lg.t, LEG, lg.t - lg.k, LEG);
         shoe(r.shoe, r.shoeC, k[0], k[1], k[2], k[3], (lg.t - lg.k) * -.35, !s);
       }
       feet.push(e);
     }
+    // 상체(몸통·팔·머리)는 기울기를 적용한 좌표계에서 그림
     G.ctx.save();
     G.ctx.translate(0, -14);
     G.ctx.rotate(P.lean);
     G.ctx.translate(0, 14);
+    // 여자는 어깨·허리를 좁게(sw)
     const sw = fe ? .76 : 1;
     const rearShoulder = [-5.2 * sw, -30.2];
     const rearHand = humanLimb(rearShoulder[0], rearShoulder[1], P.arms[0].u, ARM1, P.arms[0].u + P.arms[0].f, ARM2, 4.2, 3.1, 2.3, shade(skin, .22));
     G.ctx.beginPath();
     G.ctx.ellipse(rearHand[0] + .35, rearHand[1], 1.8, 1.45, P.arms[0].u + P.arms[0].f, 0, 7);
     G.ctx.fill();
+    // 가방: 어깨에 멘 모습, 몸이 튈 때 한 박자 늦게 출렁임
     if (hasBag) {
       G.ctx.save();
       G.ctx.translate(-8, -27 + an.bag);
@@ -705,6 +746,7 @@ export function drawPerson(px, py, r, o) {
       G.ctx.fillRect(-4, -1, 7, 1.2);
       G.ctx.restore();
     }
+    // 여자 긴 머리: 뒤쪽에 그림
     if (fe) {
       G.ctx.save();
       G.ctx.translate(-8, -47);
@@ -714,6 +756,7 @@ export function drawPerson(px, py, r, o) {
       G.ctx.fill();
       G.ctx.restore();
     }
+    // 목
     G.ctx.fillStyle = shade(skin, .12);
     rr(-2.3, -37, 4.6, 7, 2.2);
     G.ctx.fill();
@@ -722,6 +765,7 @@ export function drawPerson(px, py, r, o) {
     G.ctx.ellipse(-5.2 * sw, -30.2, 1.8, 2.5, 0, 0, 7);
     G.ctx.fill();
     G.ctx.fillStyle = r.color;
+    // 상의 몸통(허리 곡선으로 그림)
     const waist = ch ? 5.7 : el ? 5.1 : 4.8;
     G.ctx.beginPath();
     G.ctx.moveTo(-6.2 * sw, -32.5);
@@ -734,6 +778,7 @@ export function drawPerson(px, py, r, o) {
     G.ctx.quadraticCurveTo(.5, -34, -6.2 * sw, -32.5);
     G.ctx.closePath();
     G.ctx.fill();
+    // 하의 띠(짙은 색 밴드)
     G.ctx.fillStyle = '#34495e';
     G.ctx.beginPath();
     G.ctx.moveTo(-5.8, -16.1);
@@ -742,6 +787,7 @@ export function drawPerson(px, py, r, o) {
     G.ctx.quadraticCurveTo(0, -12.6, -5.8, -13.7);
     G.ctx.closePath();
     G.ctx.fill();
+    // 여자 옷자락: 달릴 때·이길 때 펄럭임
     if (fe) {
       const fl = o.run && !seat ? 2 + 2.5 * Math.abs(Math.sin(2 * phi)) + (o.sprint ? 1.5 : 0) : o.win ? 2 + 1.4 * Math.abs(Math.sin(now * 7.5)) : 0;
       G.ctx.fillStyle = r.color;
@@ -753,10 +799,12 @@ export function drawPerson(px, py, r, o) {
       G.ctx.closePath();
       G.ctx.fill();
     }
+    // 머리 회전: 목 위치(-36)를 축으로 P.head만큼 기울임
     G.ctx.save();
     G.ctx.translate(0, -36);
     G.ctx.rotate(P.head);
     G.ctx.translate(0, 36);
+    // 얼굴: 피부색 원, 머리카락 호, 앞머리 사각형 순서로 그림
     G.ctx.fillStyle = skin;
     G.ctx.beginPath();
     G.ctx.arc(0, -44, 8.5, 0, 7);
@@ -766,14 +814,19 @@ export function drawPerson(px, py, r, o) {
     G.ctx.arc(0, -45, 9, Math.PI * 1.02, Math.PI * 1.98);
     G.ctx.fill();
     G.ctx.fillRect(-9, -46, 5, 5);
+    // 모자(장신구)
     if (r.hat) hat(r.hat, r.hatC, Math.max(-4, Math.min(4, an.bag * 6)));
     G.ctx.restore();
+    // 표정(눈·입·눈물)을 얼굴 위에 그림
     face(f, P.head, an, r.i);
+    // 목도리 흔들림 그리기(장비가 있을 때)
     if (hasScarf) scarf(an, r, spd, lv, sdt);
+    // 앞쪽 어깨 장식(옷 색 원)
     G.ctx.fillStyle = r.color;
     G.ctx.beginPath();
     G.ctx.arc(5 * sw, -30, 2.9, 0, 7);
     G.ctx.fill();
+    // 앞팔 그리기. 손 위치는 hand에 저장해 지팡이·소품에 씀
     hand = humanLimb(5 * sw, -30, P.arms[1].u, ARM1, P.arms[1].u + P.arms[1].f, ARM2, 4.2, 3.1, 2.3, skin);
     G.ctx.beginPath();
     G.ctx.ellipse(hand[0] + .35, hand[1], 1.9, 1.55, P.arms[1].u + P.arms[1].f, 0, 7);
@@ -793,6 +846,7 @@ export function drawPerson(px, py, r, o) {
       hy = hand[0] * Math.sin(a) + (hand[1] + 14) * Math.cos(a) - 14;
     cane(r.cane, r.caneC, hx, hy, hx + 3.5, P.lift / P.sy);
   }
+  // 랜덤 이벤트 소품이 있으면 몸 변환 안에서 그림
   if (o.ev) evProp(o.ev.id, P, o.ev.q, now, r, robo);
   G.ctx.restore();
   // 흙먼지: 발이 땅을 딛는 순간(허벅지가 뒤로 가기 시작) 월드 좌표에 생성
@@ -808,6 +862,7 @@ export function drawPerson(px, py, r, o) {
     c: '#8d99a3',
     g: -1
   });
+  // 달리는 중 발이 땅을 딛는 순간 흙먼지 생성(사람 달리기만)
   if (o.wx !== undefined && o.run && !v && !robo && h <= .5 && G.fdt > 0) {
     for (let s = 0; s < 2; s++) {
       const cs = Math.cos(phi + s * Math.PI);

@@ -4,6 +4,7 @@ import { drawPerson } from "./character.js";
 import { bubble } from "./race.js";
 import { G } from "../state.js";
 import { VR, fitText, ink, rr, backOut, bounceOut, lerp } from "../util.js";
+// 시상식 색종이: 2.9초가 넘으면 매 프레임 3장씩 떨어뜨림
 export function podiumStep(dt) {
   if (G.pt > 2.9) for (let k = 0; k < 3; k++) G.conf.push({
     x: VR(0, G.W),
@@ -14,6 +15,7 @@ export function podiumStep(dt) {
     c: G.fin[0] && VR(0, 1) < .4 ? G.fin[0].color : COLORS[Math.floor(VR(0, 8))],
     a: VR(0, 6)
   });
+  // 색종이 위치·회전을 갱신하고, 화면 아래로 나간 것은 지움
   for (const c of G.conf) {
     c.x += c.vx * dt;
     c.y += c.vy * dt;
@@ -25,6 +27,7 @@ export function podiumStep(dt) {
 const SPOT_FI = .6,
   SPOT_HOLD = 4.5,
   SPOT_T0 = { first: 3.4, last: 2.4, nth: 3 };
+// t0 시점에 켠 조명의 현재 세기(0~1)
 export function spotA(t0) {
   return Math.min((G.pt - t0) / SPOT_FI, (t0 + SPOT_FI + SPOT_HOLD + SPOT_FI - G.pt) / SPOT_FI);
 }
@@ -32,10 +35,12 @@ export function spotA(t0) {
 export function podiumEnd() {
   return (SPOT_T0[G.want] ?? SPOT_T0.first) + SPOT_FI * 2 + SPOT_HOLD + 2;
 }
+// 원형 스포트라이트: 배경을 흑백·어둡게 덮고 원 안만 컬러로 확대해 보여 줌
 export function spotlight(cx, cy, rad, a) {
   a = Math.max(0, Math.min(1, a));
   if (a <= 0) return;
   const e = 1 - (1 - a) * (1 - a);
+  // 배경 복사본 캔버스(처음 한 번만 만들고 재사용)
   if (!G.sp) G.sp = document.createElement('canvas');
   if (G.sp.width !== G.W || G.sp.height !== G.H) {
     G.sp.width = G.W;
@@ -44,6 +49,7 @@ export function spotlight(cx, cy, rad, a) {
   const s = G.sp.getContext('2d');
   s.clearRect(0, 0, G.W, G.H);
   s.drawImage(G.cv, 0, 0);
+  // 전체 화면을 흑백·어둡게 깔아 두고, 세기 e만큼 보이게 함
   G.ctx.save();
   G.ctx.globalAlpha = e;
   if ('filter' in G.ctx) {
@@ -55,8 +61,10 @@ export function spotlight(cx, cy, rad, a) {
     G.ctx.fillRect(0, 0, G.W, G.H);
   }
   G.ctx.restore();
+  // 원 안 확대 배율(켜질 때 커졌다 조금 줄어듦)
   const z = 1 + .25 * e,
     r = rad * (.85 + .15 * e) * z;
+  // 원 모양으로 잘라 확대한 컬러 배경을 그림
   G.ctx.save();
   G.ctx.beginPath();
   G.ctx.arc(cx, cy, r, 0, 7);
@@ -65,6 +73,7 @@ export function spotlight(cx, cy, rad, a) {
   G.ctx.scale(z, z);
   G.ctx.drawImage(G.sp, -cx, -cy);
   G.ctx.restore();
+  // 원 테두리에 노란 빛 그림자
   G.ctx.save();
   G.ctx.globalAlpha = e;
   G.ctx.strokeStyle = '#fff6c8';
@@ -81,6 +90,7 @@ export function lastX() {
   const dx = Math.min(150, G.W * .23);
   return Math.max(70, Math.min(90, G.W / 2 - dx - 84));
 }
+// 꼴등 표지판(기둥 + 화살표 판)을 lx 위치에 그림
 export function lastSign(lx) {
   const px = lx - 36,
     y0 = 304,
@@ -118,11 +128,13 @@ export function drawPodium() {
   G.podBub = null;
   G.lastBub = null;
   G.nthBub = null;
+  // 하늘 그라데이션을 배경으로 깖
   const g = G.ctx.createLinearGradient(0, 0, 0, G.H);
   g.addColorStop(0, '#26325c');
   g.addColorStop(1, '#6f86c9');
   G.ctx.fillStyle = g;
   G.ctx.fillRect(0, 0, G.W, G.H);
+  // 뒤쪽 빛줄기 세 개(반투명, 가운데가 더 넓음)
   G.ctx.fillStyle = 'rgba(255,255,255,.07)';
   for (const lx of [G.W / 4, G.W / 2, G.W * .75]) {
     const c = G.W / 2,
@@ -135,12 +147,15 @@ export function drawPodium() {
     G.ctx.lineTo(lx - 120 * (c - lx) / q - (mid ? 70 : 0), 370);
     G.ctx.fill();
   }
+  // 바닥 띠
   G.ctx.fillStyle = '#3b2f3f';
   G.ctx.fillRect(0, 360, G.W, G.H - 360);
+  // 제목 '시상식'
   G.ctx.textAlign = 'center';
   G.ctx.fillStyle = '#fff';
   G.ctx.font = '36px Jua,sans-serif';
   G.ctx.fillText('시상식', G.W / 2, 48);
+  // 1·2·3위 시상대의 가로 위치와 높이 정하기
   const dx = Math.min(150, G.W * .23),
     slots = [{
       x: G.W / 2,
@@ -158,8 +173,10 @@ export function drawPodium() {
       c: '#cd7f32',
       d: .6
     }];
+  // 시상대마다: 대 그리기 → 이름 → 착지 애니메이션 → 사람·말풍선·트로피
   slots.forEach((sl, k) => {
     const r = G.fin[k];
+    // 빈 자리나 꼴찌(아래에서 따로 그림)는 건너뜀
     if (!r || G.n > 1 && r === G.fin[G.n - 1]) return;
     const top = 360 - sl.h;
     G.ctx.fillStyle = sl.c;
@@ -169,11 +186,13 @@ export function drawPodium() {
     G.ctx.font = '20px Jua,sans-serif';
     G.ctx.fillText(k + 1 + '위', sl.x, top + 22);
     fitText(r.name, sl.x, top + 43, 16, 112);
+    // 이 사람이 도착한 뒤 경과 시간(음수면 아직 기다리는 중)
     const a = G.pt - sl.d;
     if (a < 0) return;
     // 떨어져 튕기며 착지(bounce.out), 착지 직후 0.4초 눌렸다가 넘치며 펴짐(back.out)
     const off = -320 * (1 - bounceOut(Math.min(1, a / .7))),
       sq = a > .7 ? backOut(Math.min(1, (a - .7) / .4), 3) : 1;
+    // 사람 그림을 착지 변형(찌그러짐)과 함께 그림
     G.ctx.save();
     G.ctx.translate(sl.x, top + off);
     G.ctx.scale(lerp(1.15, 1, sq), lerp(.75, 1, sq));
@@ -184,6 +203,7 @@ export function drawPodium() {
       run: false
     });
     G.ctx.restore();
+    // 등장 뒤 이름표를 머리 위에 띄움
     if (a > .7) {
       G.ctx.font = '19px Jua,sans-serif';
       const tw = G.ctx.measureText(r.name).width + 16;
@@ -210,12 +230,14 @@ export function drawPodium() {
       }
     }
   });
+  // 꼴찌: 오른쪽 아래 방향에서 걸어 들어와 꼴등 표지판 앞에서 멈춤
   if (G.n > 1 && G.fin[G.n - 1]) {
     const lx = lastX(),
       r = G.fin[G.n - 1],
       u = Math.min(1, Math.max(0, (G.pt - .2) / 1.6)),
       x = -40 + (lx + 40) * u,
       walk = u < 1;
+    // 꼴찌 쪽 어두운 바닥 삼각형
     G.ctx.fillStyle = '#2a3350';
     G.ctx.beginPath();
     G.ctx.moveTo(0, 200);
@@ -224,12 +246,14 @@ export function drawPodium() {
     G.ctx.fill();
     lastSign(lx);
     const fy = 372;
+    // 멈춘 뒤 로봇이 아니면 발밑에 파란 눈물 웅덩이를 그림
     if (!walk && r.age !== 'r') {
       G.ctx.fillStyle = 'rgba(79,195,247,.5)';
       G.ctx.beginPath();
       G.ctx.ellipse(x + 6, 374, Math.max(0, Math.min(34, (G.pt - 1.8) * 14)), 6, 0, 0, 7);
       G.ctx.fill();
     }
+    // 꼴찌 캐릭터: 걷는 중이면 걸음, 멈추면 우는 자세
     drawPerson(x, fy, r, {
       run: walk,
       ph: G.pt * 14,
@@ -270,6 +294,7 @@ export function drawPodium() {
     G.ctx.lineTo(G.W - 150, 372);
     G.ctx.lineTo(G.W, 372);
     G.ctx.fill();
+    // 오른쪽 표지판은 왼쪽 것을 좌우 뒤집어 그림(같은 그림을 재사용)
     G.ctx.save();
     G.ctx.translate(G.W, 0);
     G.ctx.scale(-1, 1);
@@ -301,6 +326,7 @@ export function drawPodium() {
       G.nthBub = { x: x, y: fy - 106, t: r.age === 'r' ? N + '위 확인. 나쁘지 않음' : '제가 ' + N + '등이에요!' };
     }
   }
+  // 색종이 그리기
   for (const c of G.conf) {
     G.ctx.save();
     G.ctx.translate(c.x, c.y);
@@ -315,9 +341,11 @@ export function drawPodium() {
   if (G.want === 'nth' && G.fin[N - 1]) {
     if (N <= 3) spotlight(G.W / 2 + (N === 2 ? -nd : nd), 360 - (N === 2 ? 70 : 50) - 40, 72, spotA(SPOT_T0.nth));else spotlight(G.W - lastX() + 8, 328, 90, spotA(SPOT_T0.nth));
   } else if (G.want === 'first' && G.fin[0]) spotlight(G.W / 2, 360 - 100 - 40, 72, spotA(SPOT_T0.first));else if (G.want === 'last' && G.n > 1 && G.fin[G.n - 1]) spotlight(lastX() - 8, 328, 90, spotA(SPOT_T0.last));
+  // 말풍선들: 1위, 꼴찌, N등
   if (G.podBub && G.winLine) bubble(G.podBub.x, G.podBub.y, G.winLine);
   if (G.lastBub) bubble(G.lastBub.x, G.lastBub.y, G.lastBub.t);
   if (G.nthBub) bubble(G.nthBub.x, G.nthBub.y, G.nthBub.t);
+  // 결과에서 고른 사람 강조(마지막에 그려 위에 보이게)
   podiumFocusMark();
 }
 // 최종 순위에서 고른 사람 강조(3초): 시상식에 서 있으면 머리 위 화살표, 아니면 가운데 위에 작은 카드
@@ -332,6 +360,7 @@ function podiumFocusMark() {
     c = G.ctx;
   c.save();
   c.globalAlpha = Math.max(0, fade);
+  // 시상식 위치를 아는 사람은 머리 위 화살표를 위아래로 살짝 튀게 그림
   if (p) {
     const y = p.y - 14 - Math.abs(Math.sin(a * 6)) * 8;
     c.fillStyle = '#ffd84a';
@@ -345,6 +374,7 @@ function podiumFocusMark() {
     c.fill();
     c.stroke();
   } else {
+    // 시상식에 없는 사람은 화면 위쪽 가운데 작은 카드로 보여 줌
     const w = 210,
       h = 64,
       x = G.W / 2 - w / 2,

@@ -4,6 +4,7 @@ import { podiumEnd, podiumStep } from "./render/podium.js";
 import { draw } from "./render/race.js";
 import { applyFrame, endReplay, startReplay } from "./replay.js";
 import { G } from "./state.js";
+// GIF용 LZW 압축: 색 인덱스 배열을 바이트 배열로 만듦. 사전이 가득 차면 비우고 다시 시작
 export function lzw(px) {
   const clear = 256,
     eoi = 257;
@@ -60,12 +61,14 @@ export function lzw(px) {
   out.push(0);
   return out;
 }
+// GIF 파일 머리: 가로·세로 크기, 256색 팔레트(332 색 배치), 무한 반복 설정
 export function gifHeader(w, h) {
   const a = [71, 73, 70, 56, 57, 97, w & 255, w >> 8, h & 255, h >> 8, 0xF7, 0, 0];
   for (let i = 0; i < 256; i++) a.push(Math.round((i >> 5 & 7) * 255 / 7), Math.round((i >> 2 & 7) * 255 / 7), Math.round((i & 3) * 255 / 3));
   a.push(0x21, 0xFF, 11, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0, 0, 0);
   return new Uint8Array(a);
 }
+// 프레임 한 장: 지연 시간(cs = 1/100초) 블록과 이미지 블록(LZW 데이터)
 export function gifFrame(px, w, h, cs) {
   const a = [0x21, 0xF9, 4, 0x04, cs & 255, cs >> 8, 0, 0, 0x2C, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0];
   return new Uint8Array(a.concat(lzw(px)));
@@ -76,6 +79,7 @@ export function fileName(ext) {
     p = n => String(n).padStart(2, '0');
   return 'race-replay_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds()) + '.' + ext;
 }
+// 만든 파일을 G.ready에 넣고 보내기·저장 버튼이 쓰이게 안내 문구를 바꿈
 export function offer(blob, name) {
   G.ready = {
     blob: blob,
@@ -109,6 +113,7 @@ export async function shareReady() {
   G.msg = '이 브라우저는 바로 보내기를 지원하지 않아 파일로 저장했어요. 메신저에 첨부해 보내 주세요.';
   push();
 }
+// 준비된 파일을 임시 링크로 내려받게 하고, 링크는 4초 뒤 정리함
 export function saveReady() {
   if (!G.ready) return;
   const a = document.createElement('a');
@@ -149,6 +154,7 @@ export async function exportGif() {
     o.drawImage(G.cv, 0, 0, GW, GH);
     const d = o.getImageData(0, 0, GW, GH).data,
       ix = new Uint8Array(GW * GH);
+    // RGBA 픽셀을 332 색 인덱스 한 바이트로 줄임(팔레트 배치와 맞춤)
     for (let i = 0, j = 0; j < ix.length; i += 4, j++) ix[j] = d[i] >> 5 << 5 | d[i + 1] >> 5 << 2 | d[i + 2] >> 6;
     parts.push(gifFrame(ix, GW, GH, 10));
     if (++cnt % 4 === 0) {
@@ -188,6 +194,7 @@ export async function exportGif() {
     type: 'image/gif'
   }), fileName('gif'));
 }
+// 리플레이를 MP4(안 되면 WebM)로 녹화. 카운트다운부터 시상식 끝까지 캔버스를 그대로 담음
 export function exportVideo() {
   if (G.state === 'replay' && !G.rec && !G.exporting) endReplay();
   if (G.state !== 'podium' || G.frames.length < 2) return;
@@ -196,6 +203,7 @@ export function exportVideo() {
     push();
     return;
   }
+  // 이 브라우저가 지원하는 첫 형식을 고름(MP4 우선)
   const mt = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   if (!mt) {
     G.msg = '이 브라우저는 영상 녹화를 지원하지 않아요. GIF로 만들어 보세요.';
@@ -204,6 +212,7 @@ export function exportVideo() {
   }
   const ext = mt.indexOf('mp4') >= 0 ? 'mp4' : 'webm',
     chunks = [];
+  // 캔버스를 초당 30프레임 스트림으로 뽑아 녹화기에 넘김
   const mr = new MediaRecorder(G.cv.captureStream(30), {
     mimeType: mt,
     videoBitsPerSecond: 4000000
