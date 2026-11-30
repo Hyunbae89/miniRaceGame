@@ -43,7 +43,8 @@ export function drawPreview() {
   G.ctx.fillRect(OFF - 3, top, 6, bot - top);
   // 레인 구분선
   const gap = (G.GD + 20) / G.n;
-  G.ctx.strokeStyle = 'rgba(255,255,255,.8)';
+  // 시작하면 사라지는 준비 화면용 선이라 옅게
+  G.ctx.strokeStyle = 'rgba(255,255,255,.32)';
   G.ctx.lineWidth = 1;
   G.ctx.setLineDash([6, 6]);
   G.ctx.beginPath();
