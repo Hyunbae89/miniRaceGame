@@ -37,7 +37,7 @@ export function evPose(id, P, q, now) {
     case 'idea': if (q < .75) { restArms(P); P.arms[1] = A(2.6, 1.9); return q < .45 ? 'x' : 'happy'; } break;
     case 'tailwind': P.lean = .3; return 'happy';
     case 'roar': return 'happy';
-    case 'drink': if (q < .35) P.arms[1] = A(2.5, .33); break;
+    case 'drink': if (q < .35) P.arms[1] = A(1.6, 1.75); break;
     case 'hifive': if (q < .3) P.arms[1] = A(2.7, .1); return 'happy';
     case 'butterfly': if (q < .8) { P.arms[1] = A(2.6, .4 + .4 * Math.sin(now * 12)); P.head = -.3; return 'happy'; } break;
     case 'icecream': if (q < .75) { stopLegs(P); P.lift = 4 * Math.abs(Math.sin(q * Math.PI * 5)); P.arms = [A(.4, .4), A(2.0, .2)]; P.head = -.35; return 'happy'; } break;
@@ -49,7 +49,7 @@ export function evPose(id, P, q, now) {
     case 'selfie': if (q < .75) { P.arms = [A(-.2, .3), A(2.0, .2)]; P.head = -.15; return 'happy'; } break;
     case 'cramp': if (q < .75) { P.legs = [{ t: -.1, k: .1 }, { t: -.6, k: 1.9 }]; P.lift = 3 * Math.abs(Math.sin(q * Math.PI * 6)); P.lean = .55; P.arms = [A(.5, .4), A(.4, .3)]; return 'x'; } break;
     case 'late': P.lean = .4; return 'focus';
-    case 'coffee': if (q < .3) P.arms[1] = A(2.5, .33); break;
+    case 'coffee': if (q < .3) P.arms[1] = A(1.6, 1.75); break;
     case 'app': if (q < .3) { P.arms[1] = A(1.7, 1.5); P.head = .2; } return 'focus';
     case 'back': if (q < .75) { P.lean = .75; P.arms = [A(-1.4, 1.6), A(.4, .4)]; return 'x'; } break;
     case 'dropcane': if (q < .75) { const b = s01(q / .75); P.lean = .9 * b; P.legs = [{ t: -.2, k: .8 * b }, { t: .3, k: .9 * b }]; P.lift = -4 * b; P.arms = [A(.4, .3), A(.6 + .5 * b, .2)]; return 'focus'; } break;
@@ -90,11 +90,11 @@ const inHand = (P, fn) => inLean(P, () => {
     e = fk(SH[0], SH[1], a.u, ARM1, a.u + a.f, ARM2);
   fn(e[2], e[3], e[0], e[1], a.u + a.f);
 });
-// 마시는 모양: 입구(컵·병 위쪽)를 입(사람 (6,-41), 로봇 화면 아래 (2,-44))에 대고, 바닥이 앞쪽 위(약 35도)로 들리게 회전.
-// 그 뒤 그리는 컵은 원점이 입구, 아래(+y)가 바닥 쪽
-function toMouth(robo) {
+// 마시는 모양("\" 모양): 뚜껑·윗부분을 입(사람 (6,-41), 로봇 화면 아래 (2,-44))에 대고, 바닥은 앞쪽 아래 손 쪽으로.
+// a: 기울기(라디안, 클수록 많이 눕힘). 그 뒤 그리는 컵은 원점이 윗부분, 아래(+y)가 바닥 쪽
+function toMouth(robo, a = .67) {
   G.ctx.translate(robo ? 2 : 6, robo ? -44 : -41);
-  G.ctx.rotate(-2.18);
+  G.ctx.rotate(-a);
 }
 export function evProp(id, P, q, now, r, robo) {
   const c = G.ctx;
@@ -183,12 +183,27 @@ export function evProp(id, P, q, now, r, robo) {
       });
       break;
     case 'coffee':
+      // 아이스 아메리카노: 투명 컵(위가 넓음)에 진한 커피와 얼음, 둥근 뚜껑, 빨대. 마실 땐 빨대 끝을 입에 대고 살짝 기울임
       if (q < .4) inHand(P, (hx, hy) => {
-        if (q < .3) { toMouth(robo); hx = 0; hy = 6; }
-        c.fillStyle = '#f4f1ea';
-        poly([[hx - 2.2, hy - 6], [hx + 2.2, hy - 6], [hx + 1.6, hy + 1], [hx - 1.6, hy + 1]]);
-        c.fillStyle = '#8e5b3a';
-        c.fillRect(hx - 2.2, hy - 4, 4.4, 2);
+        if (q < .3) { toMouth(robo, .35); hx = 0; hy = 9; }
+        const t = hy - 6.5;
+        c.fillStyle = 'rgba(225,240,250,.75)';
+        poly([[hx - 2.6, t], [hx + 2.6, t], [hx + 1.9, hy + 1], [hx - 1.9, hy + 1]]);
+        c.fillStyle = '#4a2c1c';
+        poly([[hx - 2.4, t + 1.6], [hx + 2.4, t + 1.6], [hx + 1.8, hy + .6], [hx - 1.8, hy + .6]]);
+        c.fillStyle = 'rgba(255,255,255,.8)';
+        c.fillRect(hx - 1.6, t + 2.2, 1.4, 1.3);
+        c.fillRect(hx + .3, t + 3.6, 1.3, 1.2);
+        c.fillStyle = 'rgba(235,245,252,.95)';
+        c.beginPath();
+        c.ellipse(hx, t, 2.9, 1.1, 0, Math.PI, 0);
+        c.fill();
+        c.strokeStyle = '#2fb67c';
+        c.lineWidth = .9;
+        c.beginPath();
+        c.moveTo(hx + .4, t);
+        c.lineTo(hx - .2, t - 2.6);
+        c.stroke();
       });
       break;
     case 'app':

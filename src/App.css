@@ -19,6 +19,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font
 .tagline{margin:4px 0 0;color:var(--muted);font-size:14px}
 .top{position:relative;padding-right:180px}
 .top-tools{position:absolute;top:2px;right:0;display:flex;gap:6px}
+/* 효과음이 켜져 있을 때 준비 화면 맨 위 안내 한 줄 */
+.sound-note{margin:0;padding:7px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13px;line-height:1.45}
 /* 휴대폰: 제목이 한 줄에 들어가게 버튼은 아이콘만 */
 @media (max-width:720px){.top{padding-right:76px}.tb-l{display:none}.top-tools .theme-btn{padding:3px}}
 .theme-btn{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}

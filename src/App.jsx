@@ -511,8 +511,7 @@ const GUIDE = [
 ];
 // 처음엔 시스템 설정을 따르고, 누르면 그 선택을 기억(index.html이 다음 방문 때 먼저 적용)
 // 효과음 켜기/끄기(선택 기억). 다크 모드 버튼 왼쪽
-function SoundBtn() {
-  const [on, setOn] = useState(soundOn);
+function SoundBtn({ on, setOn }) {
   return (
     <button type="button" className="theme-btn" role="switch" aria-checked={on} aria-label="효과음" title={on ? '효과음 끄기' : '효과음 켜기'} onClick={() => { setSound(!on); setOn(!on); }}>
       <span className="theme-knob" aria-hidden="true">{on ? '🔊' : '🔇'}</span><span className="tb-l">{on ? '소리' : '꺼짐'}</span>
@@ -578,6 +577,8 @@ export default function App() {
   // 꾸미기 창에서 편집 중인 참가자 번호(-1이면 닫힘)
   const [dressing, setDressing] = useState(-1);
   const [guide, setGuide] = useState(false);
+  // 효과음 켜짐 여부(켜져 있으면 준비 화면에 소리 주의 안내)
+  const [snd, setSnd] = useState(soundOn);
   const [stopping, setStopping] = useState(false);
   const game = () => gameRef.current;
   // 시작 전(idle)에는 설정 + 미리보기 캔버스, 시작하면 캔버스와 레이스 조작만
@@ -633,10 +634,11 @@ export default function App() {
       <header className="top">
         <h1>{TITLE} <button type="button" className="guide-btn" aria-label="가이드 보기" title="가이드" onClick={() => setGuide(true)}>?</button></h1>
         <p className="tagline">참가자를 정하고 출발! 1등과 꼴등은 누가 될까요?</p>
-        <div className="top-tools"><SoundBtn /><ThemeBtn /></div>
+        <div className="top-tools"><SoundBtn on={snd} setOn={setSnd} /><ThemeBtn /></div>
       </header>
       {v && setup && (
         <>
+          {snd && <p className="sound-note" role="note">🔊 효과음이 켜져 있어요. 출발·시상식 때 소리가 나니 주변에 주의해 주세요. (오른쪽 위에서 끌 수 있어요)</p>}
           <div className="setup">
             <CountPanel v={v} game={game} />
             <RulesPanel v={v} game={game} />
