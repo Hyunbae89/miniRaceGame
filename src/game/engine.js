@@ -11,6 +11,7 @@ import { reactLine, startReact } from "./render/reactions.js";
 import { dogTap } from "./render/background.js";
 import { applyFrame, endReplay, record, toggleReplay } from "./replay.js";
 import { setup, update } from "./sim/race.js";
+import { sfx } from "./sound.js";
 import { G } from "./state.js";
 import { R, hsh, shuffle } from "./util.js";
 export function push() {
@@ -59,6 +60,7 @@ export function loop(ts) {
     G.rt = -Math.max(0, G.cd);
     record();
     if (G.cd <= 0) {
+      sfx('whistle');
       G.state = 'run';
       G.clock = 0;
       G.rt = 0;
