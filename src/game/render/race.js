@@ -25,7 +25,16 @@ export function draw() {
     return;
   }
   if (G.state === 'idle') {
-    drawPreview();
+    // 지도를 끌어 출발선에서 벗어나 있으면 캐릭터 없이 트랙을 그대로 그림(출발선이면 미리보기)
+    if (G.camX > .5) {
+      const rs = G.racers;
+      G.racers = [];
+      try {
+        drawRace();
+      } finally {
+        G.racers = rs;
+      }
+    } else drawPreview();
     return;
   }
   if (G.shake > 0) {
