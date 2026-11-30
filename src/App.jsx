@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { baseName, createGame, paintChar, titleOpts } from './game/engine.js';
+import { EV, eventPool, evCrowd, evLines } from './game/events.js';
 import { COLORS } from './game/constants.js';
 import './App.css';
 
@@ -156,13 +157,13 @@ function RulesPanel({ v, game }) {
 
 // 이름 칸·꾸미기 창의 캐릭터 그림(게임 캐릭터 코드로 그림). 작은 그림끼리, 큰 그림끼리 동작 상태를 나눠 씀
 const miniAnim = {}, bigAnim = {};
-// 이름·설정을 바꾼 시각(작은 그림은 깡충, 큰 그림은 1초 환호)
+// 이름을 바꾼 시각(작은 그림이 깡충)
 const reactAt = {};
 const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-function CharCanvas({ i, big, pose = 'idle', hover = false }) {
+function CharCanvas({ i, big, pose = 'idle', hover = false, ev = null }) {
   const ref = useRef(null);
   const live = useRef({});
-  live.current = { pose, hover };
+  live.current = { pose, hover, ev };
   useEffect(() => {
     let id;
     const tick = () => {
@@ -174,8 +175,9 @@ function CharCanvas({ i, big, pose = 'idle', hover = false }) {
         // 작은 그림: 평소 서 있다가 9초마다 번호별로 어긋나게 1.6초 달리기·점프·환호, 마우스를 올리면 달리기
         let st = big ? live.current.pose : (now / 1000 + i * 2.3) % 9 < 1.6 ? ['run', 'jump', 'cheer'][i % 3] : 'idle';
         if (!big && live.current.hover) st = 'run';
-        if (reactAt[i] && now - reactAt[i] < (big ? 1000 : 1200)) st = big ? 'cheer' : 'jump';
-        paintChar(cv, i, still ? 'idle' : st, big ? bigAnim : miniAnim, big);
+        if (!big && reactAt[i] && now - reactAt[i] < 1200) st = 'jump';
+        const e = big && live.current.ev, q = e ? (now - e.t0) / 1000 / EV[e.id].dur : 2;
+        paintChar(cv, i, still ? 'idle' : st, big ? bigAnim : miniAnim, big, q <= 1 ? { id: e.id, q } : null);
       }
       id = requestAnimationFrame(tick);
     };
@@ -203,7 +205,6 @@ function useNameSetter(v, game) {
     const t = val.trim() || `${i + 1}번`;
     if (v.cfg.slice(0, v.n).some((o, k) => k !== i && baseName(o) === t)) return '다른 참가자가 쓰는 이름이에요';
     game().setCfg(i, { name: t });
-    game().react(i, 'name');
     reactAt[i] = performance.now();
     return '';
   };
@@ -263,21 +264,45 @@ const ICON = { 모자: '🧢', 목도리: '🧣', 가방: '🎒', 신발: '👟'
 const POSES = [['idle', '서기'], ['run', '달리기'], ['jump', '점프'], ['cheer', '환호']];
 const accLabel = (a, c) => (a.wear ? (c[a.k] ? '착용' : '없음') : a.opts ? (a.opts.find((o) => o[0] === c[a.k]) || a.opts[0])[1] : '색');
 
+// 랜덤 이벤트 미리보기 설명: 좋은 일/나쁜 일과 속도 변화, 대사(관중 응원 포함)
+function EvLine({ e, r }) {
+  const sp = [.1, .5, .9].map(e.spd), lo = Math.min(...sp), hi = Math.max(...sp);
+  const eff = lo < 0 ? '잠깐 거꾸로 달려요' : lo <= .15 ? '잠깐 멈춰요' : e.good ? (hi >= 1.5 ? '아주 빨라져요' : '빨라져요') : '느려져요';
+  const crowd = evCrowd(e, r);
+  return (
+    <p className="kline evline">
+      <b className={e.good ? 'pro' : 'con'}>{e.good ? '좋은 일' : '나쁜 일'} · {eff}</b><span className="vbar" aria-hidden="true" />
+      <span className="kp"><span>{evLines(e, r).map((l) => '“' + l[1] + '”').join(' → ')}{crowd ? ` (관중: “${crowd}”)` : ''}</span></span>
+    </p>
+  );
+}
+
 // 캐릭터 꾸미기 창: 한 화면에서 종류·이름·성별·칭호·옷 색·장신구. 닫기(✕)·꾸미기 완료·Esc로만 닫힘
 function DressModal({ v, game, i, setI, onClose }) {
   const c = v.cfg[i], robot = c.age === 'r';
   const [slotT, setSlotT] = useState(null);
   const [pose, setPose] = useState('idle');
   const [warn, setWarn] = useState('');
+  // 말풍선(이 창의 캐릭터 위에만). 떠 있는 동안 새 말은 force일 때만
+  const [bubble, setBubble] = useState(null);
+  const say = (mood, force) => setBubble((b) => (b && !force && performance.now() - b.t < 2200 ? b : { text: game().say(i, mood), t: performance.now() }));
+  useEffect(() => { if (!bubble) return; const t = setTimeout(() => setBubble(null), 2200); return () => clearTimeout(t); }, [bubble]);
+  // 랜덤 이벤트 미리보기: 누를 때마다 이 종류에 생길 수 있는 이벤트를 차례로
+  const [evp, setEvp] = useState(null);
+  const evList = [...eventPool(c.age, 0), ...eventPool(c.age, 1)];
+  useEffect(() => { if (!evp) return; const t = setTimeout(() => setEvp(null), EV[evp.id].dur * 1000 + 1600); return () => clearTimeout(t); }, [evp]);
+  // 이 창에서 무언가 바꾼 참가자(꾸미기 완료 때 출발선에서 한마디)
+  const changed = useRef(new Set());
   const setName = useNameSetter(v, game);
   const nameRef = useRef(null);
   useEffect(() => { nameRef.current?.focus(); }, []);
+  useEffect(() => { setEvp(null); say('mood', true); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') onClose(); };
+    const k = (e) => { if (e.key === 'Escape') onClose(changed.current, false); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  const set = (p) => { game().setCfg(i, p); reactAt[i] = performance.now(); };
+  const set = (p, mood) => { game().setCfg(i, p); changed.current.add(i); if (mood) say(mood, true); };
   const L = SLOTS[robot ? 'r' : 'h'];
   const lockedT = (t) => { const a = SLOT(t); return !!a.ages && !a.ages.includes(c.age); };
   const sel = SLOT(L.flat().includes(slotT) && !lockedT(slotT) ? slotT : L[0][0]);
@@ -302,15 +327,19 @@ function DressModal({ v, game, i, setI, onClose }) {
         <div className="dress-head">
           <h2 id="dress-h">캐릭터 꾸미기</h2>
           <span className="who">{i + 1} / {v.n} · <b>{c.name}</b></span>
-          <button type="button" className="x" aria-label="닫기" onClick={onClose}>✕</button>
+          <button type="button" className="x" aria-label="닫기" onClick={() => onClose(changed.current, false)}>✕</button>
         </div>
         <div className="dress-body">
           <div className="inv">
             <div className="slots">{L[0].map(slot)}</div>
             <div className="stagebox">
-              <Seg small className="kinds" label={`${i + 1}번 종류`} value={c.age} options={AGES} onChange={(a) => { set({ age: a }); game().react(i, 'mood', true); }} />
-              <div className="bigwrap"><CharCanvas i={i} big pose={pose} /></div>
-              <Seg small label="미리보기 동작" value={pose} options={POSES} onChange={setPose} />
+              <Seg small className="kinds" label={`${i + 1}번 종류`} value={c.age} options={AGES} onChange={(a) => { set({ age: a }, 'mood'); setEvp(null); }} />
+              <div className="bigwrap">
+                <CharCanvas i={i} big pose={pose} ev={evp} />
+                {bubble && <p className="say" key={bubble.t}>{bubble.text}</p>}
+              </div>
+              <Seg small label="미리보기 동작" value={pose} options={POSES} onChange={(p) => { setPose(p); setEvp(null); }} />
+              <button type="button" className="ev-btn" onClick={() => { const e = evList[evp ? (evList.findIndex((x) => x.id === evp.id) + 1) % evList.length : 0]; setBubble(null); setEvp({ id: e.id, t0: performance.now() }); }}>🎲 랜덤 이벤트 보기</button>
             </div>
             <div className="slots">{L[1].map(slot)}</div>
             <dl className="kdesc"><dd className="t">{AGE_DESC[c.age]}</dd><dt className="pro">장점</dt><dd>{AGE_PROS[c.age][0]}</dd><dt className="con">패널티</dt><dd>{AGE_PROS[c.age][1]}</dd></dl>
@@ -319,21 +348,21 @@ function DressModal({ v, game, i, setI, onClose }) {
             <label className="label" htmlFor="dress-name">이름{robot ? '' : ' · 성별'}</label>
             <div className="namerow">
               <NameInput c={c} label={`${i + 1}번 이름`} inputRef={(el) => { nameRef.current = el; if (el) el.id = 'dress-name'; }}
-                onSet={(t) => setWarn(setName(i, t))} onLeave={() => setWarn('')} />
-              {!robot && <Seg small label={`${i + 1}번 성별`} value={c.gender} options={GENDERS} onChange={(g) => set({ gender: g })} />}
+                onSet={(t) => { const w = setName(i, t); setWarn(w); if (!w) { changed.current.add(i); say('name'); } }} onLeave={() => setWarn('')} />
+              {!robot && <Seg small label={`${i + 1}번 성별`} value={c.gender} options={GENDERS} onChange={(g) => set({ gender: g }, 'name')} />}
             </div>
             {warn && <p className="dup-warn" role="alert">{warn}</p>}
             <span className="label">칭호 <small>이름 앞에 붙어요</small></span>
             <div className="tiles ttls" role="radiogroup" aria-label={`${i + 1}번 칭호`}>
               {titleOpts(c.age).map((t) => (
-                <button type="button" key={t || 'none'} role="radio" aria-checked={(c.title || '') === t} className={'tile' + ((c.title || '') === t ? ' on' : '')} onClick={() => set({ title: t })}>{t || '없음'}</button>
+                <button type="button" key={t || 'none'} role="radio" aria-checked={(c.title || '') === t} className={'tile' + ((c.title || '') === t ? ' on' : '')} onClick={() => set({ title: t }, 'name')}>{t || '없음'}</button>
               ))}
             </div>
             <span className="label">옷 색</span>
             <div className="dots" role="radiogroup" aria-label={`${i + 1}번 옷 색`}>
               {COLORS.map((col) => (
                 <button type="button" key={col} role="radio" aria-checked={c.color === col} aria-label={col} className={c.color === col ? 'on' : ''} style={{ background: col }}
-                  disabled={used.includes(col.toLowerCase())} title={used.includes(col.toLowerCase()) ? '다른 참가자가 쓰는 색' : undefined} onClick={() => set({ color: col })} />
+                  disabled={used.includes(col.toLowerCase())} title={used.includes(col.toLowerCase()) ? '다른 참가자가 쓰는 색' : undefined} onClick={() => set({ color: col }, 'acc')} />
               ))}
             </div>
             <hr className="sep" />
@@ -344,24 +373,24 @@ function DressModal({ v, game, i, setI, onClose }) {
                 <div className="tiles" role="radiogroup" aria-label={`${i + 1}번 ${sel.t}`}>
                   {opts.map(([o, l]) => (
                     <button type="button" key={o} role="radio" aria-checked={cur === o} className={'tile' + (cur === o ? ' on' : '')}
-                      onClick={() => { if (cur !== o) { set({ [sel.k]: sel.wear ? (o ? sel.wear : '') : o }); game().react(i, 'acc'); } }}>{l}</button>
+                      onClick={() => { if (cur !== o) set({ [sel.k]: sel.wear ? (o ? sel.wear : '') : o }, 'acc'); }}>{l}</button>
                   ))}
                 </div>
               )}
               {ck && (
                 <div className={'dots' + (con ? '' : ' off')} role="radiogroup" aria-label={`${i + 1}번 ${sel.t} 색`}>
                   {pal.map((col) => (
-                    <button type="button" key={col} role="radio" aria-checked={con && c[ck] === col} aria-label={col} disabled={!con} className={con && c[ck] === col ? 'on' : ''} style={{ background: col }} onClick={() => set({ [ck]: col })} />
+                    <button type="button" key={col} role="radio" aria-checked={con && c[ck] === col} aria-label={col} disabled={!con} className={con && c[ck] === col ? 'on' : ''} style={{ background: col }} onClick={() => set({ [ck]: col }, 'acc')} />
                   ))}
                 </div>
               )}
             </div>
           </div>
-          <p className="kline"><b>{AGE_DESC[c.age]}</b><span className="vbar" aria-hidden="true" /><span className="kp"><span><span className="pro">장점</span> {AGE_PROS[c.age][0]}</span><span><span className="con">패널티</span> {AGE_PROS[c.age][1]}</span></span></p>
+          {evp ? <EvLine e={EV[evp.id]} r={c} /> : <p className="kline"><b>{AGE_DESC[c.age]}</b><span className="vbar" aria-hidden="true" /><span className="kp"><span><span className="pro">장점</span> {AGE_PROS[c.age][0]}</span><span><span className="con">패널티</span> {AGE_PROS[c.age][1]}</span></span></p>}
         </div>
         <div className="dress-foot">
           <button type="button" className="ghost" disabled={i === 0} onClick={() => go(-1)}>◀ 이전 사람</button>
-          <button type="button" className="done" onClick={onClose}>꾸미기 완료</button>
+          <button type="button" className="done" onClick={() => onClose(changed.current, true)}>꾸미기 완료</button>
           <button type="button" className="ghost" disabled={i === v.n - 1} onClick={() => go(1)}>다음 사람 ▶</button>
         </div>
       </section>
@@ -551,6 +580,14 @@ export default function App() {
   const dressOpen = !!v && setup && dressing >= 0 && dressing < v.n;
   useEffect(() => { game()?.setHover(dressOpen ? dressing : -1); }, [dressOpen, dressing]);
 
+  // 꾸미기 완료: 바꾼 사람만 출발선에서 "새롭게 태어났다", 모두 바꿨으면 다 같이 점프하며 한마디
+  const onDressClose = (changed, done) => {
+    setDressing(-1);
+    if (!done || !changed.size) return;
+    const all = changed.size >= v.n;
+    for (const k of changed) if (k < v.n) game().react(k, all ? 'rebornAll' : 'reborn', true);
+  };
+
   const onStart = () => {
     setDressing(-1);
     game().setHover(-1);
@@ -596,7 +633,7 @@ export default function App() {
       </div>
       {v && v.result && <Result r={v.result} onPick={(k) => { game().podiumFocus(k); canvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />}
       {guide && <Guide onClose={() => setGuide(false)} />}
-      {dressOpen && <DressModal v={v} game={game} i={dressing} setI={setDressing} onClose={() => setDressing(-1)} />}
+      {dressOpen && <DressModal v={v} game={game} i={dressing} setI={setDressing} onClose={onDressClose} />}
       {stopping && <StopDialog onBack={stopBack} onReset={stopReset} onCancel={cancelStop} />}
       <footer className="credit">
         © 2026 Hyunbae Jeon · <a href="https://github.com/Hyunbae89/miniRaceGame" target="_blank" rel="noreferrer">github.com/Hyunbae89/miniRaceGame</a>

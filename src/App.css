@@ -128,7 +128,13 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .slot.lock{opacity:.45;border-style:dashed}
 .stagebox{display:flex;flex-direction:column;align-items:center;gap:6px;align-self:stretch}
 .stagebox .seg button{padding:4px 8px;font-size:12px}
-.bigwrap{flex:1;min-height:200px;width:100%;max-width:200px;border-radius:12px;background:var(--panel);display:flex}
+.bigwrap{flex:1;min-height:200px;width:100%;max-width:200px;border-radius:12px;background:var(--panel);display:flex;position:relative}
+/* 꾸미기 창 말풍선: 캐릭터 머리 위 */
+.say{position:absolute;left:50%;top:8%;transform:translateX(-50%);margin:0;max-width:92%;width:max-content;background:#fff;color:#1e2b33;font-size:12.5px;font-weight:700;line-height:1.35;text-align:center;padding:5px 9px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:fade .15s ease-out;pointer-events:none}
+.say::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.ev-btn{font-size:12px;padding:4px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.ev-btn:hover{border-color:var(--accent)}
+.evline b{white-space:nowrap}
 .char-big{width:100%;height:100%;border:0;border-radius:12px;background:none;filter:var(--char-fx)}
 .kdesc{display:none;grid-column:1/-1;grid-template-columns:auto 1fr;gap:1px 10px;font-size:13px;margin:4px 6px 0;border-top:1px solid var(--line);padding-top:8px}
 .kdesc .t{grid-column:1/-1;font-weight:700;margin:0}
@@ -169,6 +175,7 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
   .bigwrap{flex:none;aspect-ratio:3/4;max-width:180px;min-height:0}
   .kdesc{display:grid}
   .kline{display:none}
+  .kline.evline{display:flex;flex-wrap:wrap}
 }
 
 /* 레이스 중 조작 */

@@ -3,10 +3,11 @@
 import { camDown, camMove, camUp, seek, updateCam } from "./camera.js";
 import { ACC_KEYS, COLORS, HINT, MAXN, NAMES, TITLES } from "./constants.js";
 import { exportGif, exportVideo, saveReady, shareReady } from "./export.js";
+import { EV } from "./events.js";
 import { drawPerson } from "./render/character.js";
 import { podiumStep, podiumEnd } from "./render/podium.js";
 import { draw } from "./render/race.js";
-import { startReact } from "./render/reactions.js";
+import { reactLine, startReact } from "./render/reactions.js";
 import { dogTap } from "./render/background.js";
 import { applyFrame, endReplay, record, toggleReplay } from "./replay.js";
 import { setup, update } from "./sim/race.js";
@@ -178,7 +179,7 @@ export function start() {
 }
 // 화면(이름 칸·꾸미기 창)의 작은 캔버스에 i번 캐릭터를 그림. st: idle·run·jump·cheer.
 // 게임 캔버스와 동작 상태(anim)를 나눠 쓰고, 그린 뒤 원래 캔버스로 되돌림. 경기 난수는 쓰지 않음
-export function paintChar(cv, i, st, anim, big) {
+export function paintChar(cv, i, st, anim, big, ev) {
   const c = cv.getContext('2d'), w = cv.width, h = cv.height, t = performance.now() / 1000;
   const ctx0 = G.ctx, cv0 = G.cv, an0 = G.anim, el = G.cfg[i].age === 'e';
   G.ctx = c;
@@ -190,14 +191,17 @@ export function paintChar(cv, i, st, anim, big) {
   const u = big ? Math.min(h, w * 4 / 3) : h;
   c.translate(w / 2, big ? h / 2 + u * .4 : h * .93);
   c.scale(u / (big ? 95 : 62), u / (big ? 95 : 62));
-  // 어르신 환호는 지팡이를 든 채 흔드는 동작(win)으로 그려 지팡이가 늘 보이게
+  // 어르신 환호는 지팡이를 든 채 흔드는 동작(win)으로 그려 지팡이가 늘 보이게. ev: 랜덤 이벤트 미리보기 {id, q}
+  const e = ev && EV[ev.id];
   try {
     drawPerson(0, 0, Object.assign({ i }, G.cfg[i]), {
+      ev: e ? ev : null,
+      flip: !!(e && e.flip && e.flip(ev.q)),
       ph: t * 9 + i * 1.3,
-      run: st === 'run',
-      cheer: st === 'cheer' && !el,
-      win: st === 'cheer' && el,
-      h: st === 'jump' ? Math.abs(Math.sin(t * 4 + i)) * (big ? 30 : 14) : 0,
+      run: e ? Math.abs(e.spd(ev.q)) > .05 : st === 'run',
+      cheer: !e && st === 'cheer' && !el,
+      win: !e && st === 'cheer' && el,
+      h: !e && st === 'jump' ? Math.abs(Math.sin(t * 4 + i)) * (big ? 30 : 14) : 0,
       t: .3
     });
   } finally {
@@ -428,6 +432,8 @@ export function createGame(cv, ui) {
       if (force && G.react) G.react[i] = null;
       startReact(i, mood);
     },
+    // 꾸미기 창 말풍선에 쓸 한마디(출발선 캐릭터는 움직이지 않음)
+    say: (i, mood) => reactLine(i, mood),
     setRate: r => {
       G.rate = r;
       push();
