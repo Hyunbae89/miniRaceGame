@@ -16,7 +16,9 @@ import { VR, hsh, ink, rr } from "../util.js";
 export function counting() {
   return G.state === 'count' || G.state === 'replay' && G.rp < 0;
 }
+// 남은 카운트다운 초: 실제 카운트다운은 G.cd, 리플레이의 음수 구간은 -G.rp
 const cdLeft = () => G.state === 'count' ? G.cd : -G.rp;
+// 화면 그리기 진입점: 시상식·대기 화면은 따로 그리고, 흔들림(shake) 중이면 캔버스를 떨게 한 뒤 레이스를 그림
 export function draw() {
   if (G.state === 'podium') {
     drawPodium();
@@ -43,6 +45,7 @@ export function drawRace() {
   g.addColorStop(1, sky[1]);
   G.ctx.fillStyle = g;
   G.ctx.fillRect(0, 0, G.W, G.H);
+  // 밤이면 별을 먼저 그리고, 그 위에 도시 배경을 그림
   if (th.night) stars();
   cityBg(th);
   // 도로: 도심은 아스팔트+흰 실선, 전통 마을은 흙길. 낮 도심은 회색 허들 기둥과 구분되게 진한 아스팔트, 낮 한강은 주황 러닝트랙
@@ -57,16 +60,22 @@ export function drawRace() {
     G.ctx.fillRect(0, GT + 1, G.W, 2);
     G.ctx.fillRect(0, GT + G.GD + 16, G.W, 2);
   }
+  // 밤 도로에는 물웅덩이 반사(roadPools)를 얹음
   if (th.night) roadPools(th);
+  // 도로 아래쪽 그림자 띠
   G.ctx.fillStyle = 'rgba(30,43,51,.1)';
   G.ctx.fillRect(0, GT + G.GD + 20 - 6, G.W, 6);
+  // 상공의 헬기 연출(끌 수 있음)
   if (!G.noHeli) drawHeli();
   G.ctx.fillStyle = 'rgba(255,255,255,.16)';
+  // 레인 사이 흰 점선을 160 간격으로 그림(화면 안에 보이는 것만)
   const s0 = Math.floor((G.camX - OFF) / 160) * 160;
   for (let wx = Math.max(0, s0); wx < G.camX + G.W; wx += 160) G.ctx.fillRect(wx - G.camX + OFF, GT, 3, G.GD + 20);
+  // 출발선(x=0) 흰 띠
   let sx = -G.camX + OFF;
   G.ctx.fillStyle = '#fff';
   G.ctx.fillRect(sx - 3, GT, 6, G.GD + 20);
+  // 결승선: 체크무늬를 화면에 보일 때만 그림
   sx = TRACK - G.camX + OFF;
   if (sx > -30 && sx < G.W + 30) {
     for (let k = 0; k < (G.GD + 20) / 10; k++) for (let c = 0; c < 3; c++) {
@@ -91,6 +100,7 @@ export function drawRace() {
       G.ctx.fill();
     }
   }
+  // 물웅덩이·허들(기본 장애물) 그림: 들어 올린 함정은 흐려지며 떠오름
   for (const t of G.traps) {
     const tx = t.x - G.camX + OFF;
     if (tx < -120 || tx > G.W + 120) continue;
@@ -120,6 +130,7 @@ export function drawRace() {
     }
     if (t.lifted > 0) G.ctx.restore();
   }
+  // 특수 함정(새 7종) 그림: 종류별 모양을 그리고, 들어 올린 함정은 떠오르며 흐려짐
   for (const t of G.specialTraps) {
     const tx = t.x - G.camX + OFF;
     if (tx < -140 || tx > G.W + 140) continue;
@@ -251,23 +262,29 @@ export function drawRace() {
     my = 10,
     mh = 26,
     mw = mx1 - mx0;
+  // 지도 바탕(반투명 흰 판)
   G.ctx.fillStyle = 'rgba(255,255,255,.75)';
   rr(mx0 - 6, my - 4, mw + 12, mh + 8, 8);
   G.ctx.fill();
+  // 지도 배경: 위쪽 풀 띠와 아래쪽 흙 띠
   G.ctx.fillStyle = '#7fb069';
   G.ctx.fillRect(mx0, my, mw, 5);
   G.ctx.fillStyle = '#e3d3a6';
   G.ctx.fillRect(mx0, my + 5, mw, mh - 5);
   for (const z of G.muds) {
+    // 지도 위 진흙 구역(갈색 띠)
     G.ctx.fillStyle = 'rgba(107,74,47,.7)';
     G.ctx.fillRect(mx0 + z.x0 / TRACK * mw, my + 5, Math.max(2, (z.x1 - z.x0) / TRACK * mw), mh - 5);
   }
+  // 지도 위 허들·물웅덩이 표시(물은 파랑, 허들은 빨강)
   for (const t of G.traps) {
     G.ctx.fillStyle = t.type === 'water' ? '#4aa3df' : '#e4572e';
     G.ctx.fillRect(mx0 + t.x / TRACK * mw - 1.5, my + 5, 3, mh - 5);
   }
+  // 지도 위 함정 색 표시(종류별 색, 새 함정 포함)
   const marks = { cones: '#f39c12', balloons: '#087fa5', drum: '#e84393', fan: '#147da5', slick: '#276f9e', trash: '#70533d', conveyor: '#8e44ad' };
   for (const t of G.specialTraps) {
+    // 지도에 함정 하나씩 표시: 칸 막대와 종류별 작은 도형
     const color = marks[t.type], x = mx0 + t.x / TRACK * mw, y = my + 15;
     G.ctx.strokeStyle = '#263238'; G.ctx.lineWidth = 1;
     G.ctx.strokeRect(x - 3.5, my + 4.5, 7, mh - 4);
@@ -281,26 +298,31 @@ export function drawRace() {
     else if (t.type === 'trash') { G.ctx.fillRect(x - 5, y - 5, 10, 10); G.ctx.strokeStyle = '#fff'; G.ctx.lineWidth = 1; G.ctx.strokeRect(x - 5, y - 5, 10, 10); }
     else { G.ctx.moveTo(x + 7, y - 5); G.ctx.lineTo(x - 2, y - 5); G.ctx.lineTo(x - 2, y - 8); G.ctx.lineTo(x - 8, y); G.ctx.lineTo(x - 2, y + 8); G.ctx.lineTo(x - 2, y + 5); G.ctx.lineTo(x + 7, y + 5); G.ctx.closePath(); G.ctx.fill(); }
   }
+  // 지도 위 스프링 발판 표시(초록 막대)
   for (const sp of G.springs) {
     G.ctx.fillStyle = '#2fb67c';
     G.ctx.fillRect(mx0 + sp.x / TRACK * mw - 1.5, my + 5 + (sp.d0 + 12) / (G.GD + 20) * (mh - 5), 3, Math.max(2, (sp.d1 - sp.d0) / (G.GD + 20) * (mh - 5)));
   }
   G.ctx.fillStyle = '#f4c430';
+  // 지도 위 상자(노란 점)와 바나나 표시
   for (const b of G.boxes) G.ctx.fillRect(mx0 + b.x / TRACK * mw - 1, my + 7 + b.d / G.GD * 10, 2, 2);
   if (G.bananas.length) {
     G.ctx.fillStyle = '#ffd43b';
     for (const b of G.bananas) if (b.life > 0) G.ctx.fillRect(mx0 + b.x / TRACK * mw - 1.5, my + 7 + b.d / G.GD * 10, 3, 3);
   }
+  // 지도 오른쪽 끝 도착선(체크무늬)
   for (let k = 0; k < 4; k++) {
     G.ctx.fillStyle = k % 2 ? '#1e2b33' : '#fff';
     G.ctx.fillRect(mx1 - 4, my + k * 6.5, 4, 6.5);
   }
+  // 지도 위에 현재 화면이 보이는 범위(사각형)를 표시
   const vx = mx0 + (G.camX - OFF) / TRACK * mw,
     vw = G.W / TRACK * mw;
   G.ctx.strokeStyle = '#1e2b33';
   G.ctx.lineWidth = 2;
   G.ctx.strokeRect(vx, my - 2, vw, mh + 4);
   for (const r of G.racers) {
+    // 지도 위 주자 점: 옷 색 원에 흰 테두리
     const px = mx0 + Math.min(r.x / TRACK, 1) * mw,
       py = my + 9 + r.d / G.GD * (mh - 14);
     G.ctx.fillStyle = r.color;
@@ -315,9 +337,11 @@ export function drawRace() {
   G.ctx.fillStyle = TH().night ? '#e6eef2' : '#1e2b33';
   G.ctx.font = '15px Jua,sans-serif';
   G.ctx.textAlign = 'left';
+  // 지도 양옆 글자(지도·도착)
   G.ctx.fillText('지도', 16, my + 19);
   G.ctx.fillText('도착', mx1 + 12, my + 19);
   for (const b of G.boxes) {
+    // 먹히지 않은 상자(t가 0 이하)만 3D 상자로 그림
     if (b.t > 0) continue;
     const x = b.x - G.camX + OFF;
     if (x < -30 || x > G.W + 30) continue;
@@ -326,6 +350,7 @@ export function drawRace() {
     G.ctx.beginPath();
     G.ctx.ellipse(x, y + 2, 10, 3, 0, 0, 7);
     G.ctx.fill();
+    // 상자: 위아래로 떠다니고 옆면 폭(side)이 흔들려 돌아가는 모양(3D 상자 연출)
     const tm = G.clock + hsh(b.x) * 8,
       by = y - 28 + Math.sin(tm * 2.2) * 3,
       side = 5 + Math.sin(tm * .65) * 2.5,
@@ -354,6 +379,7 @@ export function drawRace() {
     G.ctx.font = 'bold 17px Jua,sans-serif';
     G.ctx.textAlign = 'center';
     G.ctx.fillText('?', x - side / 2, by + 15);
+    // 4초 주기로 별 반짝임(상자마다 위상이 달라 엇갈림)
     if (tm % 4 < .45) {
       G.ctx.globalAlpha = .5 + Math.sin(tm * 14) * .4;
       G.ctx.fillStyle = '#fff';
@@ -364,10 +390,12 @@ export function drawRace() {
   }
   G.ctx.font = '20px sans-serif';
   G.ctx.textAlign = 'center';
+  // 바나나 이모지를 바닥 위치에 그림
   for (const b of G.bananas) {
     G.ctx.fillText('🍌', b.x - G.camX + OFF, GT + 16 + b.d);
   }
   // 흙먼지
+  // 흙먼지 입자: 속도·중력으로 움직이고 점점 옅어지며 커짐
   for (const p of G.dust) {
     p.x += p.vx * G.fdt;
     p.y += p.vy * G.fdt;
@@ -389,6 +417,7 @@ export function drawRace() {
   }
   G.ctx.globalAlpha = 1;
   liveRank();
+  // 깊이(d)가 작은 주자(뒤쪽)부터 그려 앞 주자가 위에 보이게 함
   const order = G.racers.slice().sort((a, b) => a.d - b.d),
     labels = [];
   for (const r of order) {
@@ -400,10 +429,13 @@ export function drawRace() {
     G.ctx.beginPath();
     G.ctx.ellipse(px, base + 4, 13 - r.h / 6, 4, 0, 0, 7);
     G.ctx.fill();
+    // 울음 표정: 꼴찌가 도착했거나, 달리는 중 꼴찌 자리이고 막판(또는 꼴찌 확정)일 때
     const cry = r.fin && r.rank === G.n && G.n > 1 || !r.fin && (G.state === 'run' || G.state === 'replay') && r.cur === G.n && (r.x > TRACK - 1800 || G.fin.length >= G.n - 1);
+    // 도착 후 거의 멈춘 주자는 자세를 바꾸고, 3위 안이면 환호함
     const stop = r.fin && r.speed < 20,
       e = r.ev && EV[r.ev],
       eq = e ? Math.min(1, r.et / e.dur) : 0;
+    // 캐릭터 그림: 동작·상태 값(기절·도착·배터리·탈것 등)을 넘김
     drawPerson(px, py, r, {
       ev: e ? { id: r.ev, q: eq } : null,
       flip: !!(e && e.flip && e.flip(eq)),
@@ -432,7 +464,9 @@ export function drawRace() {
       chg: r.chg,
       rp: r.stun > 0 ? 1 - r.stun / 3.6 : 0
     });
+    // 랜덤 이벤트 연출 효과
     if (e) evFx(r.ev, px, py, eq, performance.now() / 1000);
+    // 상태 표시: 방패(파란 타원), 휠체어(파란 테두리), 염력(보라 원), 번개(노란 번개)
     if (r.shield > 0) {
       G.ctx.strokeStyle = 'rgba(120,220,255,' + (.45 + Math.sin(G.clock * 8) * .12) + ')';
       G.ctx.lineWidth = 3;
@@ -450,6 +484,7 @@ export function drawRace() {
       G.ctx.strokeStyle = '#ffe500'; G.ctx.lineWidth = 3; G.ctx.beginPath();
       G.ctx.moveTo(px - 4, py - 66); G.ctx.lineTo(px + 2, py - 57); G.ctx.lineTo(px - 2, py - 57); G.ctx.lineTo(px + 5, py - 47); G.ctx.stroke();
     }
+    // 탈것 남은 시간 막대(택시는 노랑, 나머지는 초록)
     if (r.veh && r.veh.total) {
       const bw = 34, q = Math.max(0, r.veh.t / r.veh.total), by = GT + 16 + r.d + 11;
       G.ctx.fillStyle = 'rgba(30,43,51,.65)'; rr(px - bw / 2, by, bw, 4, 2); G.ctx.fill();
@@ -460,6 +495,7 @@ export function drawRace() {
     if (!r.fin) {
       G.ctx.textAlign = 'center';
       G.ctx.font = '14px Jua,sans-serif';
+      // 기절: 머리 위에서 별 세 개가 돌아감
       if (r.stun > 0) {
         G.ctx.fillStyle = '#b8860b';
         for (let k = 0; k < 3; k++) {
@@ -488,6 +524,7 @@ export function drawRace() {
     }
   }
   drawLabels(labels);
+  // 포탈 입구·출구: 색이 있는 타원 테두리
   for (const o of G.portals) {
     const x = o.x - G.camX + OFF,
       y = GT + 16 + o.d - 18;
@@ -498,6 +535,7 @@ export function drawRace() {
     G.ctx.ellipse(x, y, 9, 24, 0, 0, 7);
     G.ctx.stroke();
   }
+  // 스턴건을 든 주자는 목표까지 점선을 그음(목표가 없으면 빨간 점선)
   for (const r of G.racers) if (r.item && r.item.k === 'stun') {
     const a = r.x - G.camX + OFF,
       target = G.racers.filter(o => o !== r && !o.fin && o.x > r.x && o.x - r.x <= 600).sort((x, y) => x.x - y.x)[0],
@@ -506,12 +544,14 @@ export function drawRace() {
     G.ctx.strokeStyle = target ? 'rgba(244,196,48,.75)' : 'rgba(192,57,43,.45)';
     G.ctx.lineWidth = 2; G.ctx.setLineDash([4, 4]); G.ctx.beginPath(); G.ctx.moveTo(a + 8, y); G.ctx.lineTo(b, target ? GT + 16 + target.d - 34 : y); G.ctx.stroke(); G.ctx.setLineDash([]);
   }
+  // 포탈 두 개가 모두 있으면 입구와 출구 사이를 점선으로 잇음
   const bluePortal = G.portals.find(o => o.c === '#2e86de'), orangePortal = G.portals.find(o => o.c === '#f39c12');
   if (bluePortal && orangePortal) {
     G.ctx.globalAlpha = Math.min(bluePortal.t, orangePortal.t) * .45;
     G.ctx.strokeStyle = '#fff'; G.ctx.lineWidth = 2; G.ctx.setLineDash([6, 5]);
     G.ctx.beginPath(); G.ctx.moveTo(bluePortal.x - G.camX + OFF, GT + 16 + bluePortal.d - 18); G.ctx.lineTo(orangePortal.x - G.camX + OFF, GT + 16 + orangePortal.d - 18); G.ctx.stroke(); G.ctx.setLineDash([]); G.ctx.globalAlpha = 1;
   }
+  // 스턴건 발사 선: 공격자에서 대상까지 노란 지그재그 선(시간이 지나며 흐려짐)
   for (const o of G.bolts) {
     G.ctx.globalAlpha = Math.min(1, o.t * 3);
     G.ctx.strokeStyle = '#f4c430';
@@ -529,6 +569,7 @@ export function drawRace() {
   G.ctx.globalAlpha = 1;
   // grab lines
   for (const r of G.racers) {
+    // 잡아당기기 중인 두 주자를 점선으로 연결
     if (r.pull) {
       const a = r.x - G.camX + OFF,
         b = r.pull.v.x - G.camX + OFF;
@@ -548,6 +589,7 @@ export function drawRace() {
   G.ctx.lineWidth = 4;
   G.ctx.strokeStyle = '#fff';
   for (const f of G.fx) {
+    // 떠오르는 글자(말풍선이 아닌 것)를 흰 테두리 글씨로 그림. 말풍선은 아래에서 따로 그림
     if (f.b || f.cr) continue;
     const x = f.x - G.camX + OFF,
       y = GT + 16 + f.d - 70 - f.t * 24;
@@ -559,6 +601,7 @@ export function drawRace() {
   G.ctx.globalAlpha = 1;
   // 말풍선: 주자 한마디는 그 주자 머리 위를 따라다니고, 관중 말은 위쪽 인도에
   for (const f of G.fx) {
+    // 말풍선 투명도: 수명 끝 25% 구간에서 서서히 사라짐
     const al = Math.max(0, Math.min(1, (1 - f.t) / .25));
     if (f.cr) evBubble(f.x - G.camX + OFF, GT - 34, f.s, al, true);
     else if (f.b) {
@@ -588,10 +631,12 @@ export function drawRace() {
     const tn = G.state === 'replay' ? G.rp : G.rt,
       prev = G.rkPrev || (G.rkPrev = {}),
       fx = G.rkFx || (G.rkFx = {});
+    // 순위가 바뀌면 바뀐 시각과 방향(위·아래)을 기록해 1초 동안 반짝이게 함
     lr.forEach((r, k) => {
       if (prev[r.i] !== undefined && prev[r.i] !== k && tn > 1) fx[r.i] = { t: tn, up: k < prev[r.i] };
       prev[r.i] = k;
     });
+    // 순위 줄 그리기: null은 '⋯ 외 N명' 줄
     rows.forEach((e, k) => {
       const y = y0 + 5 + rh * k + 13;
       if (!e) {
@@ -629,6 +674,7 @@ export function drawRace() {
       }
     });
   }
+  // 리플레이 중 표시: 왼쪽 위 빨간 REPLAY 배지와 아래 진행 막대
   if (G.state === 'replay' && !G.rec && !G.exporting) {
     const dur = G.frames[G.frames.length - 1].t;
     G.ctx.fillStyle = 'rgba(192,57,43,.92)';
@@ -641,6 +687,7 @@ export function drawRace() {
     G.ctx.fillStyle = '#c0392b';
     G.ctx.fillRect(0, G.H - 5, G.W * Math.min(1, G.rp / dur), 5);
   }
+  // 순위 배너(1~3위 도착): 화면을 어둡게 덮고 가운데에 큰 글씨
   if (G.banner && G.banner.t > 0) {
     G.ctx.fillStyle = 'rgba(30,43,51,.25)';
     G.ctx.fillRect(0, 0, G.W, G.H);
@@ -652,6 +699,7 @@ export function drawRace() {
     G.ctx.strokeText(G.banner.s, G.W / 2, G.H / 2);
     G.ctx.fillText(G.banner.s, G.W / 2, G.H / 2);
   }
+  // 카운트다운 숫자를 화면 가운데 크게 그림(3·2·1)
   if (counting()) {
     G.ctx.fillStyle = 'rgba(30,43,51,.5)';
     G.ctx.fillRect(0, 0, G.W, G.H);
@@ -712,10 +760,12 @@ export function drawLabels(list) {
   const tn = G.state === 'replay' ? G.rp : G.rt,
     alpha = Math.max(0, Math.min(1, tn / .5));
   if (alpha <= 0) return;
+  // 이름표 순위: 도착자는 확정 순위, 나머지는 현재 등수
   const rank = (r) => r.fin ? r.rank : r.cur,
     f = focusR(),
     prio = (r) => rank(r) === 1 ? 0 : rank(r) === G.n ? 1 : r === f ? 2 : 3;
   list.sort((a, b) => prio(a.r) - prio(b.r) || rank(a.r) - rank(b.r));
+  // 이미 그린 이름표 칸(placed)과 겹치는지 검사하는 도우미(hit)
   const placed = [],
     dots = [],
     hit = (q) => placed.some((o) => q.x < o.x + o.w + 2 && o.x < q.x + q.w + 2 && q.y < o.y + o.h + 1 && o.y < q.y + q.h + 1);
@@ -726,6 +776,7 @@ export function drawLabels(list) {
   const before = G.n > 1 && G.fin.length >= G.n - 1 ? G.fin[G.n - 2] : null;
   for (const { r, px, py } of list) {
     // 말풍선은 이름표가 겹쳐 숨겨져도 보이게 먼저 정함
+    // 1등 소감 말풍선 위치: 도착 후 3.5초 동안 1등 머리 위에 띄움(이름표가 가려져도 보임)
     if (r.fin && r.rank === 1 && G.winLine && tn - r.time < 3.5) bub = [px, py - 90];
     if (before && r !== before && (!r.fin || r.rank === G.n && tn - r.time < 3)) {
       const L = r.age === 'r' ? LOSE_LINES.r : LOSE_LINES.h;
@@ -763,11 +814,13 @@ export function drawLabels(list) {
         G.ctx.beginPath(); G.ctx.arc(px + tw / 2 + 9, py - 70.5, 9, 0, 7); G.ctx.fill(); G.ctx.stroke();
         G.ctx.font = '13px sans-serif'; G.ctx.fillText(ITEMS.find(i => i.k === r.item.k).e, px + tw / 2 + 9, py - 65.5);
       }
+      // 로봇은 이름표 옆에 배터리 막대를 그림
       if (r.age === 'r') drawBattery(px + tw / 2 + 3, py - 79, r);
       // 지금 1등(아직 도착 전): 이름표 위 작은 왕관
       if (r.cur === 1 && (G.state === 'run' || G.state === 'replay')) crown(px, py - 84);
     }
   }
+  // 겹쳐서 이름표를 숨긴 주자는 머리 위에 옷 색 점으로 표시
   for (const [px, py, c] of dots) {
     G.ctx.fillStyle = c;
     G.ctx.strokeStyle = '#fff';
@@ -778,6 +831,7 @@ export function drawLabels(list) {
     G.ctx.stroke();
   }
   G.ctx.globalAlpha = 1;
+  // 말풍선은 이름표를 그린 뒤 따로 그려 항상 위에 보이게 함
   if (bub) bubble(bub[0], bub[1], G.winLine);
   if (lose) bubble(lose[0], lose[1], lose[2]);
   G.ctx.textAlign = 'center';

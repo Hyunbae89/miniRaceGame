@@ -14,6 +14,7 @@ import { setup, update } from "./sim/race.js";
 import { sfx } from "./sound.js";
 import { G } from "./state.js";
 import { R, hsh, shuffle } from "./util.js";
+// 화면(UI)이 쓰는 상태 묶음을 만들어 onChange로 넘김
 export function push() {
   G.ui.onChange({
     state: G.state,
@@ -37,8 +38,10 @@ export function push() {
     cfg: G.cfg.map(c => Object.assign({}, c))
   });
 }
+// requestAnimationFrame으로 매 프레임 호출됨: 시간 계산 → 상태별 진행(카운트다운·레이스·시상식·리플레이) → 카메라 → 그리기
 export function loop(ts) {
   if (G.dead) return;
+  // 프레임 시간(초). 탭 전환 등으로 길어져도 .05초까지만 진행
   const dt = Math.min(.05, (ts - G.last) / 1000 || 0);
   G.last = ts;
   // 일시정지(경기 중단 확인 창이 떠 있는 동안): 시뮬레이션은 멈추고 화면만 그림
@@ -53,7 +56,9 @@ export function loop(ts) {
     G.slowT -= dt;
     sc = .28;
   }
+  // 순위 배너(1~3위 발표)의 남은 시간 감소
   if (G.banner) G.banner.t -= dt;
+  // 카운트다운 3초: 0이 되면 휘슬과 함께 레이스 시작
   if (G.state === 'count') {
     G.cd -= dt;
     // 카운트다운도 리플레이·녹화에 들어가도록 음수 시간(-3초 → 0초)으로 기록
@@ -98,7 +103,9 @@ export function loop(ts) {
       }
     }
   }
+  // 그리기 효과(화면 흔들림·흙먼지)가 쓰는 프레임 시간. 레이스 중이면 배속과 느린 연출을 반영
   G.fdt = dt * (G.state === 'run' ? sc * G.rate : 1);
+  // 리플레이 중이 아니고 대기·시상식이 아니면(또는 수동 조작 중이면) 카메라를 갱신
   if (G.state !== 'replay' && (G.state !== 'idle' && G.state !== 'podium' || G.manual)) updateCam(dt);
   draw();
   G.raf = requestAnimationFrame(loop);
@@ -151,6 +158,7 @@ export function resetAll() {
   G.lanes = [];
   setN(4);
 }
+// 인원 수 설정(2~MAXN명): 녹화를 멈추고, 자리와 트랙을 새로 만든 뒤 대기 상태로 돌림
 export function setN(v) {
   if (G.rec && G.rec.state === 'recording') {
     G.rec.onstop = null;
@@ -169,6 +177,7 @@ export function setN(v) {
   setup();
   push();
 }
+// 경기 시작: 카운트다운(3초)을 걸고 시작 메시지를 띄움. 끝난 경기면 먼저 새로 준비
 export function start() {
   if (G.state === 'run' || G.state === 'count') return;
   if (G.state === 'replay') endReplay();
@@ -252,6 +261,7 @@ export function setCfg(i, p) {
   }
   push();
 }
+// 게임 한 개 생성: 전역 상태 G를 초기화하고 캔버스 입력을 등록한 뒤 조작 API 객체를 돌려줌
 export function createGame(cv, ui) {
   for (const k of Object.keys(G)) delete G[k];
   G.cv = cv;
@@ -266,6 +276,7 @@ export function createGame(cv, ui) {
   G.msg = '';
   G.result = null;
   G.ac = new AbortController();
+  // 캔버스 이벤트 등록 도우미: destroy 때 AbortController로 한꺼번에 해제
   G.L = (t, f) => G.cv.addEventListener(t, f, {
     signal: G.ac.signal
   });
@@ -346,6 +357,7 @@ export function createGame(cv, ui) {
     G.cv.setPointerCapture?.(e.pointerId);
     if (G.drag === 'map') seek(e);else camDown(e);
   });
+  // 준비 화면에서 포인터 x를 저장해 헬기가 따라가게 함
   G.L('pointermove', e => {
     if (G.drag === 'map') seek(e);else if (G.drag === 'view') camMove(e);
     if (G.state === 'idle') {
@@ -353,6 +365,7 @@ export function createGame(cv, ui) {
       G.heliMX = (e.clientX - b.left) * G.W / b.width;
     }
   });
+  // 포인터를 떼면 드래그를 끝내고 자동 카메라로 돌아감
   const release = () => {
     if (!G.drag) return;
     G.drag = false;
@@ -363,15 +376,19 @@ export function createGame(cv, ui) {
   setN(4);
   G.raf = requestAnimationFrame(loop);
   return {
+    // UI가 부르는 조작 API 묶음(버튼·입력칸에서 호출)
     setN: setN,
     start: start,
+    // 현재 인원으로 준비 화면을 다시 만듦
     reset: () => setN(G.n),
     setCfg: setCfg,
     toggleReplay: toggleReplay,
+    // 경기 방식(normal·item) 전환: 인원은 그대로 두고 트랙을 방식에 맞게 다시 만듦
     setMode: m => {
       G.mode = m;
       setN(G.n);
     },
+    // 출발 자리를 무작위로 섞음(준비 화면에서만 트랙을 다시 만듦)
     shuffleLanes: () => {
       if (G.state === 'count' || G.state === 'run') return;
       shuffle(G.lanes);
@@ -379,6 +396,7 @@ export function createGame(cv, ui) {
       G.msg = '출발 자리를 섞었습니다: ' + G.lanes.map((s, i) => [s, G.cfg[i].name]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' · ');
       push();
     },
+    // 출발 자리를 원래 순서로 되돌림
     resetLanes: () => {
       if (G.state === 'count' || G.state === 'run') return;
       G.lanes = G.lanes.map((_, k) => k);
@@ -386,15 +404,16 @@ export function createGame(cv, ui) {
       G.msg = '출발 자리를 원래대로 되돌렸습니다.';
       push();
     },
+    // 결과 산출 방식(1등·N등·꼴등) 저장
     setWant: w => {
       G.want = w;
       push();
     },
-    // N등 원함: 2등 ~ 꼴등 바로 앞까지
     // 최종 순위에서 고른 사람을 시상식 화면에서 3초간 강조
     podiumFocus: rank => {
       if (G.state === 'podium') G.podFocus = { rank, t: G.pt };
     },
+    // N등 원함의 N을 2등~꼴찌 바로 앞 범위로 제한해 저장
     setWantN: k => {
       G.wantN = Math.max(2, Math.min(G.n - 1, k));
       push();
@@ -410,12 +429,14 @@ export function createGame(cv, ui) {
       G.obstacles = !!b;
       setN(G.n);
     },
+    // 맵 바꾸기(준비 화면에서만): 미리보기 캐시를 비우고 다시 그림
     setMap: m => {
       if (G.state === 'count' || G.state === 'run') return;
       G.mapId = m;
       G.pv = null;
       push();
     },
+    // 일시정지 플래그 저장(경기 중단 확인 창이 떠 있을 때 쓰임)
     setPaused: b => {
       G.paused = !!b;
     },
@@ -425,6 +446,7 @@ export function createGame(cv, ui) {
       setN(G.n);
     },
     resetAll: resetAll,
+    // 마우스가 올라간 캐릭터 번호 저장(강조용)
     setHover: i => {
       G.hover = i;
     },
@@ -436,10 +458,12 @@ export function createGame(cv, ui) {
     },
     // 꾸미기 창 말풍선에 쓸 한마디(출발선 캐릭터는 움직이지 않음)
     say: (i, mood) => reactLine(i, mood),
+    // 레이스 배속 설정(느림 .65·보통 .8·빠름 1)
     setRate: r => {
       G.rate = r;
       push();
     },
+    // 수동 카메라를 풀고 자동 추적으로 돌아감
     follow: () => {
       G.manual = false;
       push();
@@ -448,6 +472,7 @@ export function createGame(cv, ui) {
     exportVideo: exportVideo,
     saveReady: saveReady,
     shareReady: shareReady,
+    // 게임 종료: 루프·이벤트·녹화를 모두 정리
     destroy: () => {
       G.dead = true;
       cancelAnimationFrame(G.raf);
