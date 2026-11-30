@@ -473,13 +473,13 @@ export function update(dt) {
               say(r, r.age === 'r' ? '지지직, 방수 모드!' : '첨벙!');
               break;
             }
-            // 허들: 로봇은 25%, 어르신은 30% 확률로 버티고 1.5초 무적
+            // 허들: 로봇은 25%, 어르신은 40% 확률로 버티고 1.5초 무적
             if (r.age === 'r' && Math.random() < .25) {
               r.inv = 1.5;
               say(r, '끄떡없음!');
               break;
             }
-            if (r.age === 'e' && Math.random() < .3) {
+            if (r.age === 'e' && Math.random() < .4) {
               r.inv = 1.5;
               say(r, '어이쿠, 버텼다!');
               break;
