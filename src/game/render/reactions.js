@@ -1,4 +1,4 @@
-// 편집 반응: 참가자 창에서 이름·장신구를 바꾸거나 그 사람으로 넘어오면, 출발선의 캐릭터가 한마디 하며 짧게 움직임.
+// 편집 반응: 꾸미기 창 말풍선(reactLine)과, 꾸미기 완료 때 바꾼 사람이 출발선에서 한마디 하며 짧게 움직임(startReact).
 // 준비 화면 그림에만 쓰므로 고르는 데 게임 난수 대신 hsh를 씀(같은 설정이면 레이스 결과가 같게)
 import { G } from "../state.js";
 import { hsh } from "../util.js";
@@ -8,8 +8,11 @@ const LINES = {
   daily: { c: ['끝나면 아이스크림 먹을래', '신발 끈 묶었다!', '저기 강아지다!'], a: ['끝나고 치킨 콜?', '회사엔 반차 냈어', '주차 어디에 했더라'], e: ['점심은 국밥이지', '손주가 응원 온댔어', '날씨 한번 좋구먼'], r: ['삐빅. 오늘 날씨 맑음', '관절에 기름칠 했습니다', '업데이트는 경기 끝나고'] },
   name: { c: ['와, 새 이름 멋지다!', '이제 나 이 이름이야!'], a: ['이름표 새로 뽑았네', '이름 바꾸니 운이 좋을 것 같은데'], e: ['허허, 이름 좋구먼', '손주가 지어 준 이름이야'], r: ['새 이름 저장 완료', '호출 부호 변경 확인'] },
   acc: { c: ['이거 나한테 어울려?', '짠! 멋지지?'], a: ['오늘 패션 괜찮지?', '장비빨도 실력이야'], e: ['이 나이에 멋 좀 내 봤지', '젊어 보이나?'], r: ['외형 업그레이드 감지', '새 부품 장착 완료'] },
+  // 꾸미기 완료: 바꾼 사람만(reborn), 모두 바꿨으면 다 같이(rebornAll)
+  reborn: { c: ['새로 태어났다!', '나 완전 달라졌지?'], a: ['새롭게 태어났다!', '이제 진짜 나다!'], e: ['허허, 다시 태어난 기분이구먼', '회춘했다!'], r: ['재부팅 완료. 새 기체 가동!', '버전 2.0 출격'] },
+  rebornAll: { c: ['다 같이 새 출발!'], a: ['우리 모두 새로 태어났다!'], e: ['다들 새 사람이 됐구먼!'], r: ['전 기체 업그레이드 완료!'] },
 };
-const MOVES = { nervous: ['shiver', 'look', 'bounce'], confident: ['pump', 'jump', 'step'], daily: ['wave', 'stretch', 'nod'], name: ['jump', 'cheer'], acc: ['spin', 'pose'] };
+const MOVES = { nervous: ['shiver', 'look', 'bounce'], confident: ['pump', 'jump', 'step'], daily: ['wave', 'stretch', 'nod'], name: ['jump', 'cheer'], acc: ['spin', 'pose'], reborn: ['pose', 'spin'], rebornAll: ['jump'] };
 // 나이대별 움직임 크기·빠르기
 const AMP = { c: 1.25, a: 1, e: .55, r: .9 },
   SPD = { c: 1.25, a: 1, e: .7, r: 1 };
@@ -24,6 +27,14 @@ export function startReact(i, mood) {
   if (mood === 'mood') mood = pick(['nervous', 'confident', 'daily'], 1);
   const mv = pick(MOVES[mood], 2);
   G.react[i] = { mv, line: pick(LINES[mood][age], 3), t: 0, dur: (mv === 'spin' ? 1.4 : 1.6) / SPD[age] + .9, age };
+}
+// 꾸미기 창 말풍선: 움직임 없이 한마디만 고름(mood는 startReact와 같음)
+export function reactLine(i, mood) {
+  const age = (G.cfg[i] || {}).age || 'a';
+  G.rn = (G.rn || 0) + 1;
+  const pick = (a, s) => a[Math.min(a.length - 1, Math.floor(hsh(G.rn * 13.7 + i * 3.1 + s) * a.length))];
+  if (mood === 'mood') mood = pick(['nervous', 'confident', 'daily'], 1);
+  return pick(LINES[mood][age], 3);
 }
 // 미리보기에서 매 프레임 진행. 끝난 반응은 지움
 export function stepReact(dt) {

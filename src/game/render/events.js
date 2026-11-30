@@ -45,7 +45,7 @@ export function evPose(id, P, q, now) {
     case 'parent': return 'happy';
     case 'airplane': P.arms = [A(1.57, 0), A(1.57, 0)]; P.lean = .35; P.rot = .12 * Math.sin(now * 4); return 'happy';
     case 'candy': if (q < .3) P.arms[1] = A(2.2, 1.9); return 'happy';
-    case 'phone': P.arms[1] = A(2.6, 2.2); return 'focus';
+    case 'phone': P.arms[1] = A(2.4, 1.7); return 'focus';
     case 'selfie': if (q < .75) { P.arms = [A(-.2, .3), A(2.0, .2)]; P.head = -.15; return 'happy'; } break;
     case 'cramp': if (q < .75) { P.legs = [{ t: -.1, k: .1 }, { t: -.6, k: 1.9 }]; P.lift = 3 * Math.abs(Math.sin(q * Math.PI * 6)); P.lean = .55; P.arms = [A(.5, .4), A(.4, .3)]; return 'x'; } break;
     case 'late': P.lean = .4; return 'focus';
@@ -83,14 +83,16 @@ const inHead = (P, robo, fn) => inLean(P, () => {
   G.ctx.translate(0, -y);
   fn();
 });
-// 앞팔: fn(손 x, 손 y, 팔꿈치 x, 팔꿈치 y, 아래팔 각도)
+// 앞팔: fn(손 x, 손 y, 팔꿈치 x, 팔꿈치 y, 아래팔 각도). 어깨는 캐릭터 그림과 같은 자리(사람 (5,-30), 여자는 어깨가 좁아 x가 0.76배)
+let SH = [5, -30];
 const inHand = (P, fn) => inLean(P, () => {
   const a = P.arms[1],
-    e = fk(1.5, -29, a.u, ARM1, a.u + a.f, ARM2);
+    e = fk(SH[0], SH[1], a.u, ARM1, a.u + a.f, ARM2);
   fn(e[2], e[3], e[0], e[1], a.u + a.f);
 });
 export function evProp(id, P, q, now, r, robo) {
   const c = G.ctx;
+  SH = robo ? [1.5, -29] : [5 * (r.gender === 'f' ? .76 : 1), -30];
   c.lineCap = 'round';
   switch (id) {
     case 'idea':
@@ -150,9 +152,12 @@ export function evProp(id, P, q, now, r, robo) {
       });
       break;
     case 'phone':
+      // 휴대폰: 손에서 귀(머리 중심 조금 뒤 (-0.5,-44)) 쪽으로 비스듬히 8 길이. 화면은 얼굴 쪽이라 보이는 건 검은 뒷면만
       inHand(P, (hx, hy) => {
+        c.translate(hx, hy);
+        c.rotate(Math.atan2(-44 - hy, -.5 - hx));
         c.fillStyle = '#1e2b33';
-        rr(hx - 1.5, hy - 4.5, 3, 7, 1);
+        rr(-1.2, -1.9, 9, 3.8, 1.2);
         c.fill();
       });
       break;
