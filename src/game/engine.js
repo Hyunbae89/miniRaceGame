@@ -1,8 +1,9 @@
 // 게임 엔진 진입점: createGame(canvas, { onChange })가 게임을 만들고 조작 API를 돌려준다.
 // 상태 초기화, 메인 루프, 입력 처리, UI로 상태 전달(push)을 맡는다.
 import { camDown, camMove, camUp, seek, updateCam } from "./camera.js";
-import { ACC_KEYS, COLORS, HINT, MAXN, NAMES } from "./constants.js";
+import { ACC_KEYS, COLORS, HINT, MAXN, NAMES, TITLES } from "./constants.js";
 import { exportGif, exportVideo, saveReady, shareReady } from "./export.js";
+import { drawPerson } from "./render/character.js";
 import { podiumStep, podiumEnd } from "./render/podium.js";
 import { draw } from "./render/race.js";
 import { startReact } from "./render/reactions.js";
@@ -112,6 +113,8 @@ export function makeRoster() {
       color: c,
       gender: g,
       age: 'a',
+      // 칭호(이름 앞에 붙는 말, '' 없음). name은 칭호까지 붙은 이름
+      title: '',
       // 장신구 색(''이면 없음). 처음 값은 캐릭터 번호로 고정(약 40%씩)
       bag: hsh(i * 7 + 2) < .4 ? COLORS[(i * 7 + 5) % COLORS.length] : '',
       scarf: hsh(i * 7 + 1) < .4 ? COLORS[(i * 7 + 3) % COLORS.length] : '',
@@ -173,27 +176,65 @@ export function start() {
   G.msg = '곧 출발합니다…';
   push();
 }
+// 화면(이름 칸·꾸미기 창)의 작은 캔버스에 i번 캐릭터를 그림. st: idle·run·jump·cheer.
+// 게임 캔버스와 동작 상태(anim)를 나눠 쓰고, 그린 뒤 원래 캔버스로 되돌림. 경기 난수는 쓰지 않음
+export function paintChar(cv, i, st, anim, big) {
+  const c = cv.getContext('2d'), w = cv.width, h = cv.height, t = performance.now() / 1000;
+  const ctx0 = G.ctx, cv0 = G.cv, an0 = G.anim, el = G.cfg[i].age === 'e';
+  G.ctx = c;
+  G.cv = cv;
+  G.anim = anim;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, w, h);
+  // 큰 그림은 칸 가운데, 작은 그림은 칸 아래쪽에 발을 둠
+  const u = big ? Math.min(h, w * 4 / 3) : h;
+  c.translate(w / 2, big ? h / 2 + u * .4 : h * .93);
+  c.scale(u / (big ? 95 : 62), u / (big ? 95 : 62));
+  // 어르신 환호는 지팡이를 든 채 흔드는 동작(win)으로 그려 지팡이가 늘 보이게
+  try {
+    drawPerson(0, 0, Object.assign({ i }, G.cfg[i]), {
+      ph: t * 9 + i * 1.3,
+      run: st === 'run',
+      cheer: st === 'cheer' && !el,
+      win: st === 'cheer' && el,
+      h: st === 'jump' ? Math.abs(Math.sin(t * 4 + i)) * (big ? 30 : 14) : 0,
+      t: .3
+    });
+  } finally {
+    G.ctx = ctx0;
+    G.cv = cv0;
+    G.anim = an0;
+  }
+}
+// 칭호를 뺀 이름(이름 칸에 보이는 값)
+export const baseName = (c) => (c.title && c.name.startsWith(c.title + ' ') ? c.name.slice(c.title.length + 1) : c.name);
+// 그 종류가 고를 수 있는 칭호('' 포함)
+export const titleOpts = (age) => ['', ...TITLES[age], ...TITLES.all];
+// p.name은 칭호를 뺀 이름으로 받고, 저장할 때 칭호를 붙임
 export function setCfg(i, p) {
   const c = G.cfg[i];
+  let base = p.name !== undefined ? p.name : baseName(c), title = p.title !== undefined ? p.title : c.title || '';
+  p = Object.assign({}, p);
   // 사용자가 이름 칸에 직접 쓴 적이 있으면 그 이름은 성별·종류를 바꿔도 그대로 둠
-  if (p.name !== undefined && p.age === undefined) p = Object.assign({}, p, { edited: true });
+  if (p.name !== undefined) p.edited = true;
   // 이름을 고치지 않았으면: 성별을 바꿀 때 그 성별 이름 중 아직 안 쓴 것으로 새로 뽑음
   if (p.gender !== undefined && p.gender !== c.gender && !c.edited && p.name === undefined) {
-    const used = new Set(G.cfg.map((x) => x.name.replace(/^메카 /, ''))),
+    const used = new Set(G.cfg.map(baseName)),
       pool = NAMES[p.gender].filter((n) => !used.has(n));
-    if (pool.length) p = Object.assign({}, p, { name: (c.age === 'r' ? '메카 ' : '') + pool[Math.floor(R(0, pool.length))] });
+    if (pool.length) base = pool[Math.floor(R(0, pool.length))];
   }
   if (p.age !== undefined && p.age !== c.age) {
-    const base = c.name.replace(/^메카 /, '');
-    p = Object.assign({}, p, {
-      name: p.age === 'r' ? '메카 ' + base : base
-    });
+    // 새 종류가 못 고르는 칭호면 기본값으로(로봇은 '메카', 사람은 없음)
+    if (!titleOpts(p.age).includes(title)) title = p.age === 'r' ? '메카' : '';
+    else if (p.age === 'r' && !title) title = '메카';
     // 로봇에서 사람으로 돌아올 때(이름을 안 고쳤으면): 이름에 맞는 성별로
     if (c.age === 'r' && p.age !== 'r' && !c.edited) {
       const g = NAMES.f.includes(base) ? 'f' : NAMES.m.includes(base) ? 'm' : '';
       if (g) p.gender = g;
     }
   }
+  p.title = title;
+  p.name = (title ? title + ' ' : '') + base;
   Object.assign(G.cfg[i], p);
   const r = G.racers[i];
   if (r) {

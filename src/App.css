@@ -79,86 +79,97 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .seg button{background:transparent;color:var(--muted);font-weight:600;padding:6px 12px;border-radius:7px;font-size:14px}
 .seg button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(20,40,55,.15)}
 .seg.small button{padding:4px 9px;font-size:13px}
-.start-big{margin-top:14px;align-self:stretch;font-size:18px;padding:13px 20px;border-radius:12px;box-shadow:0 6px 16px rgba(31,111,178,.28)}
-.start-big.locked{background:var(--panel2);color:var(--muted);border:1px dashed var(--line);box-shadow:none}
-
-/* 참가자 창: 캔버스 오른쪽 80%에 겹쳐 한 명씩 편집(왼쪽 20%는 출발선 캐릭터가 보이게) */
-.roster{position:absolute;left:20%;right:2%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 12px 32px rgba(10,18,24,.25)}
-.roster-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.roster-head .eyebrow{margin:0;font-size:13px}
-.roster-head .eyebrow strong{color:var(--accent);font-size:16px}
-/* 설정이 실제로 바뀌면 참가자 창 테두리가 잠깐 accent로 반짝 (JS가 .flash를 붙임) */
-.roster.flash{animation:roster-flash .4s ease-out}
-@keyframes roster-flash{0%{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 12px 32px rgba(10,18,24,.25)}100%{border-color:var(--line);box-shadow:0 12px 32px rgba(10,18,24,.25)}}
-@media (prefers-reduced-motion:reduce){.roster.flash{animation:none}}
-.roster-tools{display:flex;gap:8px;margin-left:auto}
-.roster-tools button{font-size:13px;padding:6px 12px}
-.lane{font-size:12px;color:var(--muted)}
-.card-row{display:flex;align-items:center;gap:10px}
-.card-row.stack{display:grid}
-.card-row.stack>.pane{grid-area:1/1;min-width:0;display:flex;align-items:center}
-.card-row.stack>.pane>*{flex:1;min-width:0}
-.card-row.stack>.pane.off{visibility:hidden}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
-.tabs button{background:transparent;color:var(--muted);border-radius:8px 8px 0 0;padding:6px 16px;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
-.nav{flex:none;font-size:14px;padding:8px 16px;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
-.card{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:84px}
-/* 기본 / 장신구 탭 */
-/* 장신구 탭: 왼쪽 장신구 줄 + 오른쪽 끝 공용 색 칸(2열). 누른 장신구가 강조되고 색 칸이 그 장신구 색을 바꿈 */
-.card.acc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
-.acc-rows{display:flex;flex-direction:column;gap:6px;min-width:0}
-.acc-row{display:flex;flex-wrap:wrap;gap:6px 14px}
-/* 장신구 칸: 각진 테두리. 평소엔 희미한 선, 가리키거나 선택하면 그 장신구의 지금 색(색이 없으면 강조색) */
-.acc-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 6px 3px 0;border-radius:4px;border:1px solid color-mix(in srgb,var(--line) 55%,transparent);cursor:pointer;transition:border-color .12s,background .12s}
-.acc-item:hover,.acc-item.sel{border-color:var(--ac,var(--accent))}
-.acc-item.sel{border-width:2px;padding:2px 5px 2px 0;background:color-mix(in srgb,var(--ac,var(--accent)) 12%,transparent)}
-/* 제목: 버튼처럼 보이지 않게 칸 왼쪽에 세로선으로 나눈 이름표 */
-.acc-name{flex:none;min-width:4.2em;align-self:stretch;background:transparent;color:var(--ink);font-size:12px;font-weight:800;letter-spacing:.02em;padding:4px 8px;border-radius:0;border-right:1px solid var(--line);text-align:left}
-.pills{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
-.pills button{white-space:nowrap;background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px}
-.pills button.on{background:var(--accent);color:var(--onaccent)}
-.palette{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
-.pal-title{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
-.pal-grid{display:grid;grid-template-columns:repeat(2,18px);grid-template-rows:repeat(5,18px);gap:5px 7px}
-.palette.off .pal-grid{opacity:.45;filter:blur(1.5px)}
-.palette.off .pal-title{color:var(--muted)}
 .dot{position:relative;width:18px;height:18px;padding:0;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer}
 .dot:disabled{cursor:default}
 .dot.on{box-shadow:0 0 0 2px var(--accent)}
-.dot.custom{background:conic-gradient(#e4572e,#f2b705,#2fb67c,#2e86de,#8e5ad6,#e4572e)}
-.dot.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .share-pick{display:inline-flex;gap:6px;flex-wrap:wrap}
-.card-main{display:flex;align-items:center;gap:8px}
-/* 기본 탭(PC): 왼쪽 [색·이름·성별] 아래 종류 2×2, 오른쪽에 종류 설명 */
-.card.base{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto 1fr;gap:8px 14px}
-.card.base .card-main{grid-column:1}
-.card.base .name{flex:none;width:9.5em}
-.name{text-align:center}
-.gender .seg{display:grid;grid-template-columns:1fr 1fr}
-.ages .seg{display:grid;grid-template-columns:1fr 1fr;width:100%}
-.desc{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:3px;margin:0;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.55}
-.card .seg button{padding-inline:4px;white-space:nowrap}
-.card select{font:inherit;font-size:14px;padding:6px 4px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.m-only{display:none}
-.swatch{flex:none;width:34px;height:34px;padding:0;border:2px solid var(--panel);border-radius:9px;box-shadow:0 0 0 1px var(--line);background:none;cursor:pointer}
-.swatch::-webkit-color-swatch-wrapper{padding:0}
-.swatch::-webkit-color-swatch{border:0;border-radius:7px}
-.name{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:600;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.name:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.roster-foot{display:flex;align-items:center;gap:8px}
-.roster-foot .tab-seg{flex:none}
-.roster-foot .tab-seg button{padding:6px 14px}
-/* 참가자 창 바깥 왼쪽: 이전·다음 참가자 화살표 */
-.roster-arrows{position:absolute;left:calc(20% - 52px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:2}
-.roster-arrows button{width:40px;height:40px;padding:0;border-radius:50%;font-size:15px;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--accent);border:1px solid var(--line);box-shadow:0 4px 12px rgba(10,18,24,.2)}
-.roster-arrows button:disabled{opacity:.35}
-.status{flex:1;margin:0;color:var(--muted);font-size:14px}
-.confirm{font-size:14px;padding:6px 16px}
-.confirm.pulse{animation:pulse 1.8s ease-in-out infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(31,111,178,.45)}50%{box-shadow:0 0 0 8px rgba(31,111,178,0)}}
-/* 최종 결정 뒤: 참가자 창으로 돌아가는 버튼 */
-.stage-edit{position:absolute;right:12px;bottom:12px;font-size:14px;padding:8px 14px;background:rgba(30,43,51,.78);color:#fff;border:1px solid rgba(255,255,255,.5)}
+
+/* 참가자 이름 칸: 경기 설정 아래 전체 폭. 6명까지 2열, 7명부터 3열(휴대폰 1열). 칸마다 미니 캐릭터 */
+.names-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.names-head .eyebrow{margin:0}
+.names-tools{display:flex;gap:6px}
+.names-tools button{font-size:13px;padding:6px 10px}
+.names{display:grid;gap:8px 12px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.name-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
+.name-cell{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 4px;min-width:0}
+.name-cell.dup{border-color:#c0392b}
+.char-mini{width:40px;height:48px;flex:none;border:0;border-radius:0;background:none}
+.name-cell .num{font-size:13px;font-weight:700;color:var(--muted);min-width:1.4em;font-variant-numeric:tabular-nums}
+.ttl{flex:none;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.name-in{flex:1;min-width:0;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.name-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.age-chip{flex:none;font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--panel)}
+.pen{flex:none;background:none;color:var(--muted);padding:4px 6px;font-size:15px}
+.pen:hover{color:var(--accent)}
+.name-wrap .dup-warn{padding-left:10px}
+.names-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-top:14px}
+.names-acts .hint{margin-right:auto;font-size:13px;color:var(--muted)}
+.names-acts .go{font-size:16px;padding:11px 22px}
+.names-acts .ghost.go{font-size:15px}
+
+/* 캐릭터 꾸미기 창: 왼쪽 인벤토리(장비 칸이 캐릭터를 둘러쌈) + 오른쪽 이름·칭호·옷 색·장신구. 바깥을 눌러도 닫히지 않음 */
+.dress-bg{position:fixed;inset:0;background:rgba(8,16,22,.55);display:grid;place-items:center;padding:16px;z-index:20;animation:fade .15s ease-out}
+.dress{--char-fx:none;width:min(780px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);padding:16px;display:flex;flex-direction:column;gap:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dress{--char-fx:drop-shadow(0 0 .7px rgba(255,255,255,.95)) drop-shadow(0 0 .7px rgba(255,255,255,.7))}}
+:root[data-theme="dark"] .dress{--char-fx:drop-shadow(0 0 .7px rgba(255,255,255,.95)) drop-shadow(0 0 .7px rgba(255,255,255,.7))}
+.dress-head{display:flex;align-items:center;gap:10px}
+.dress-head h2{font-family:var(--brand);font-weight:400;font-size:22px;margin:0;flex:1}
+.dress-head .who{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dress-head .who b{color:var(--ink)}
+.dress .x{background:var(--panel2);color:var(--ink);border:1px solid var(--line);width:36px;height:36px;padding:0;font-size:18px}
+.dress-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.inv{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px}
+.slots{display:flex;flex-direction:column;gap:8px}
+.slot{width:64px;height:64px;padding:2px;border-radius:12px;background:var(--panel);border:2px solid var(--line);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.2}
+.slot b{font-size:20px;line-height:1.1;font-weight:400}
+.slot small{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.has{border-color:var(--slot-c,var(--accent))}
+.slot.sel{box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--accent)}
+.slot.lock{opacity:.45;border-style:dashed}
+.stagebox{display:flex;flex-direction:column;align-items:center;gap:6px;align-self:stretch}
+.stagebox .seg button{padding:4px 8px;font-size:12px}
+.bigwrap{flex:1;min-height:200px;width:100%;max-width:200px;border-radius:12px;background:var(--panel);display:flex}
+.char-big{width:100%;height:100%;border:0;border-radius:12px;background:none;filter:var(--char-fx)}
+.kdesc{display:none;grid-column:1/-1;grid-template-columns:auto 1fr;gap:1px 10px;font-size:13px;margin:4px 6px 0;border-top:1px solid var(--line);padding-top:8px}
+.kdesc .t{grid-column:1/-1;font-weight:700;margin:0}
+.kdesc dd{margin:0}
+.kdesc dt{font-weight:700}
+.info{display:flex;flex-direction:column;gap:10px;min-width:0}
+.info .label small{color:var(--muted);font-weight:400}
+.namerow{display:flex;gap:8px;align-items:stretch}
+.namerow .name-in{flex:0 0 65%;width:65%;font-size:16px}
+.namerow .seg{flex:1;display:grid;grid-template-columns:1fr 1fr}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{min-width:76px;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.tile.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.ttls .tile{min-width:0;padding:5px 9px;font-size:12.5px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.dots button.on{border-color:var(--ink)}
+.dots button:disabled{opacity:.2}
+.dots.off{opacity:.45}
+.sep{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.acc{display:flex;flex-direction:column;gap:8px;padding-bottom:14px}
+.acc .hint{font-size:13px;color:var(--muted)}
+.kline{grid-column:1/-1;margin:0;display:flex;align-items:center;gap:14px;font-size:13.5px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kline b{flex:none}
+.kline .vbar{flex:none;width:1px;align-self:stretch;background:var(--line)}
+.kline .kp{flex:1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
+.dress .pro{color:var(--ok);font-weight:700}
+.dress .con{color:#e4572e;font-weight:700}
+.dress-foot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.dress-foot .done{flex:1;max-width:240px}
+@media (max-width:720px){
+  .names{--cols:1!important}
+  .names-acts .hint{flex-basis:100%}
+  .names-acts button{flex:1}
+  .dress-bg{padding:0;place-items:end stretch}
+  .dress{max-height:94dvh;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .dress-body{grid-template-columns:1fr}
+  .bigwrap{flex:none;aspect-ratio:3/4;max-width:180px;min-height:0}
+  .kdesc{display:grid}
+  .kline{display:none}
+}
 
 /* 레이스 중 조작 */
 .race-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow)}
@@ -197,7 +208,6 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
 .time{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .time .gap{display:inline-block;min-width:5em;margin-right:.5em;text-align:right;font-size:.8em;font-variant-numeric:tabular-nums}
 .dup-warn{margin:0;font-size:12px;font-weight:600;color:#c0392b}
-.card.base .dup-warn{grid-column:1}
 
 /* 안내 창 */
 .modal-back{position:fixed;inset:0;background:rgba(10,18,24,.45);display:grid;place-items:center;padding:20px;z-index:20;animation:fade .15s ease-out}
@@ -220,14 +230,6 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
 }
 /* 넓은 화면: 페이지 폭을 조금 넓힘(캔버스는 960 해상도를 늘려 그리므로 1.25배까지만) */
 @media (min-width:1600px){.wrap{max-width:1200px}}
-/* 태블릿 세로(721~900px): 캔버스가 낮아 참가자 창을 넓히고 여백·안내 문구를 줄여 캔버스 안에 들어가게 */
-@media (min-width:721px) and (max-width:900px){
-  .roster{left:12%;right:1.5%;gap:7px;padding:10px 12px}
-  .roster-arrows{left:calc(12% - 46px)}
-  .roster .status{display:none}
-  .roster-foot{justify-content:flex-end}
-  .acc-row{gap:5px 8px}
-}
 @media (max-width:720px){
   .setup{grid-template-columns:1fr}
   .count-panel{flex-direction:row;flex-wrap:wrap;justify-content:space-between;text-align:left}
@@ -242,48 +244,7 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
   .top h1{font-size:26px}
   .tagline{text-wrap:balance;word-break:keep-all}
   .stage-start{font-size:18px;padding:10px 24px}
-  /* 휴대폰: 캔버스가 작아(약 360×270px) 참가자 창을 세 줄로 압축 */
-  .roster{left:18%;right:42px;gap:6px;padding:8px;border-radius:10px}
-  .roster-arrows{left:auto;right:4px;gap:6px}
-  .roster-arrows button{width:32px;height:32px;font-size:12px}
-  .roster-foot .tab-seg button{padding:4px 8px;font-size:12px}
-  .nav-who{display:none}
-  .roster-head{gap:6px;flex-wrap:nowrap}
-  .roster-head .eyebrow{font-size:11px}
-  .lane{display:none}
-  .roster-head .eyebrow strong{font-size:13px}
-  .roster-tools{gap:4px}
-  .roster-tools button{font-size:11px;padding:3px 7px}
-  .card-row{gap:4px}
-  .tabs button{font-size:12px;padding:2px 10px}
-  .card{min-height:30px}
-  .card.base{display:flex;flex-direction:column;justify-content:center}
-  .card.base .name{flex:1;width:auto}
-  .m-desc{margin:0;text-align:center;color:var(--muted);font-size:12px;line-height:1.4}
-  /* 휴대폰 장신구 탭: 작게, 넘치면 창 안에서 스크롤 */
-  .card.acc{gap:6px;max-height:122px;overflow-y:auto}
-  .acc-rows{gap:3px}
-  .acc-row{gap:3px 6px}
-  .acc-name{min-width:3.4em;font-size:11px;padding:2px 5px}
-  .pills button{font-size:11px;padding:2px 6px}
-  .acc-item{gap:2px 4px}
-  .palette{padding:4px 6px;gap:3px}
-  .pal-title{font-size:10px}
-  .pal-grid{grid-template-columns:repeat(2,16px);grid-template-rows:repeat(5,16px);gap:4px}
-  /* 누르는 영역은 ::after로 32px(보이는 동그라미는 16px) */
-  .dot{width:16px;height:16px}
-  .dot::after{content:"";position:absolute;inset:-8px}
-  .nav{flex:1;font-size:12px;padding:5px 8px}
-  .card-main{gap:4px}
-  .swatch{width:26px;height:26px}
-  .name{font-size:13px;padding:4px 6px}
-  .card select{font-size:12px;padding:4px 2px}
-  .pc-only{display:none}
-  .m-only{display:block}
-  .confirm{font-size:11px;padding:3px 8px}
-  .stage-edit{right:6px;bottom:6px;font-size:12px;padding:5px 10px}
 }
-@media (prefers-reduced-motion:reduce){.confirm.pulse{animation:none}}
 
 /* 레이스 중 캔버스 직접 조작(누르면 그 위치, 놓으면 자동 카메라) */
 .stage.racing canvas{cursor:grab}
@@ -308,16 +269,6 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
 .credit{margin-top:8px;text-align:center;font-size:12px;color:var(--muted)}
 .credit a{color:inherit}
 
-/* 설명 칸: 한 줄 설명 + 장점·패널티 + (사람) 반영 예정 안내 */
-.desc p{margin:0}
-.desc .desc-t{color:var(--ink);font-weight:600;padding-bottom:6px;margin-bottom:4px;border-bottom:1px dashed var(--line)}
-/* 장점·패널티·능력: 이름표 칸을 같은 폭으로 세워 세로 정렬 */
-.desc dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0}
-.desc dt{font-weight:700}
-.desc dd{margin:0}
-.desc .num{color:var(--accent)}
-.desc .pro{color:var(--ok)}
-.desc .con{color:#e4572e}
 
 /* 가이드: 제목 옆 ? 아이콘, 화면 캡처 + 설명을 한 장씩 넘기는 창 */
 .guide-btn{width:26px;height:26px;padding:0;margin-left:6px;vertical-align:middle;border-radius:50%;font-family:var(--font);font-size:15px;font-weight:800;line-height:1;background:var(--panel2);color:var(--accent);border:1.5px solid var(--accent)}
