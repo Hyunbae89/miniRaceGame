@@ -73,11 +73,11 @@ export function gifFrame(px, w, h, cs) {
   const a = [0x21, 0xF9, 4, 0x04, cs & 255, cs >> 8, 0, 0, 0x2C, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0];
   return new Uint8Array(a.concat(lzw(px)));
 }
-// 저장 파일 이름: race-replay_연-월-일_시-분-초.확장자(파일을 만든 순간의 현지 시각)
-export function fileName(ext) {
+// 저장 파일 이름: race-replay(사진은 race-photo)_연-월-일_시-분-초.확장자(파일을 만든 순간의 현지 시각)
+export function fileName(ext, kind = 'race-replay') {
   const d = new Date(),
     p = n => String(n).padStart(2, '0');
-  return 'race-replay_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds()) + '.' + ext;
+  return kind + '_' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()) + '-' + p(d.getSeconds()) + '.' + ext;
 }
 // 만든 파일을 G.ready에 넣고 보내기·저장 버튼이 쓰이게 안내 문구를 바꿈
 export function offer(blob, name) {
