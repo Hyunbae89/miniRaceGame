@@ -110,8 +110,6 @@ export function loop(ts) {
   G.fdt = dt * (G.state === 'run' ? sc * G.rate : 1);
   // 리플레이 중이 아니고 대기·시상식이 아니면(또는 수동 조작 중이면) 카메라를 갱신
   if (G.state !== 'replay' && (G.state !== 'idle' && G.state !== 'podium' || G.manual)) updateCam(dt);
-  // 준비 화면: 지도를 끌어 트랙을 둘러본 뒤 손을 떼면 출발선으로 돌아옴
-  else if (G.state === 'idle' && G.camX > .5) G.camX += -G.camX * Math.min(1, dt * 5);
   draw();
   G.raf = requestAnimationFrame(loop);
 }
@@ -189,6 +187,8 @@ export function start() {
   if (G.state === 'done' || G.state === 'podium') setup();
   G.result = null;
   G.state = 'count';
+  // 준비 화면에서 지도로 둘러보던 카메라는 출발선 쪽 선두를 다시 따라감
+  G.manual = false;
   G.cd = 3;
   sfx('tick');
   G.msg = '곧 출발합니다…';
@@ -358,7 +358,7 @@ export function createGame(cv, ui) {
       y = (e.clientY - b.top) * G.cv.height / b.height;
     // 아래쪽 인도의 개 산책 행인·강아지를 누르면 숨은 장면(카메라 조작보다 먼저)
     if (dogTap((e.clientX - b.left) * G.W / b.width, y)) return;
-    // 준비 화면에서는 위쪽 지도만 끌어서 트랙을 둘러봄
+    // 준비 화면에서는 위쪽 지도만 끌어서 트랙을 둘러봄(놓은 자리에 머물고, 시작하면 카메라가 출발선으로 돌아감)
     if (!camOK() && !(G.state === 'idle' && y <= 46)) return;
     G.drag = y <= 46 ? 'map' : 'view';
     G.cv.setPointerCapture?.(e.pointerId);
