@@ -123,7 +123,8 @@ export function drawRace() {
   for (const t of G.specialTraps) {
     const tx = t.x - G.camX + OFF;
     if (tx < -140 || tx > G.W + 140) continue;
-    const c = G.ctx, laneY = GT + 16 + ((G.lanes[t.lane] ?? t.lane) + .5) * (G.GD + 20) / G.n;
+    const c = G.ctx, halfTop = GT + 16 + (t.half ? (G.GD + 20) / 2 : 0),
+      halfHeight = (G.GD + 20) / 2, laneY = t.type === 'drum' ? halfTop + halfHeight / 2 : GT + 16 + (G.GD + 20) / 2;
     c.save();
     if (t.lifted > 0) { c.globalAlpha = Math.min(1, t.lifted * 1.5); c.translate(0, -28 * (1 - t.lifted / 1.2)); }
     if (t.type === 'cones') {
@@ -152,6 +153,8 @@ export function drawRace() {
       c.fillStyle = 'rgba(255,255,255,.95)';
       for (let k = 0; k < 13; k++) { const y = GT + 10 + (k * 29) % G.GD; c.beginPath(); c.arc(tx + Math.sin(k * 5) * 23, y, 3 + (k % 2), 0, 7); c.fill(); }
     } else if (t.type === 'drum') {
+      c.fillStyle = 'rgba(232,67,147,.18)';
+      c.fillRect(tx - 18, halfTop, 36, halfHeight);
       c.fillStyle = 'rgba(232,67,147,.2)'; c.beginPath(); c.ellipse(tx, laneY + 4, 19, 8, 0, 0, 7); c.fill();
       c.fillStyle = '#d94c8a'; c.beginPath(); c.ellipse(tx, laneY, 12, 7, 0, 0, 7); c.fill();
       c.fillStyle = '#f7b7d3'; c.beginPath(); c.ellipse(tx, laneY - 2, 12, 6, 0, 0, 7); c.fill();
@@ -258,10 +261,12 @@ export function drawRace() {
     G.ctx.fillStyle = t.type === 'water' ? '#4aa3df' : '#e4572e';
     G.ctx.fillRect(mx0 + t.x / TRACK * mw - 1.5, my + 5, 3, mh - 5);
   }
-  const marks = { cones: '#f39c12', balloons: '#4cc9f0', drum: '#e84393', fan: '#48a9d8', slick: '#e9f3ff', trash: '#70533d', conveyor: '#9b59b6' };
+  const marks = { cones: '#f39c12', balloons: '#087fa5', drum: '#e84393', fan: '#147da5', slick: '#276f9e', trash: '#70533d', conveyor: '#8e44ad' };
   for (const t of G.specialTraps) {
     const color = marks[t.type], x = mx0 + t.x / TRACK * mw, y = my + 15;
-    G.ctx.fillStyle = color; G.ctx.fillRect(x - 2, my + 5, 4, mh - 5);
+    G.ctx.strokeStyle = '#263238'; G.ctx.lineWidth = 1;
+    G.ctx.strokeRect(x - 3.5, my + 4.5, 7, mh - 4);
+    G.ctx.fillStyle = color; G.ctx.fillRect(x - 2.5, my + 5, 5, mh - 5);
     G.ctx.beginPath();
     if (t.type === 'cones') { G.ctx.moveTo(x, y - 6); G.ctx.lineTo(x - 6, y + 5); G.ctx.lineTo(x + 6, y + 5); G.ctx.closePath(); G.ctx.fill(); }
     else if (t.type === 'balloons') { G.ctx.arc(x, y - 1, 5, 0, 7); G.ctx.fill(); G.ctx.beginPath(); G.ctx.moveTo(x - 3, y + 3); G.ctx.lineTo(x, y + 8); G.ctx.lineTo(x + 3, y + 3); G.ctx.fill(); }

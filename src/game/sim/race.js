@@ -140,17 +140,33 @@ export function setup() {
     });
   }
   G.springs.sort((a, b) => a.x - b.x);
-  // 새 함정은 종류별 1개. 기존 장애물과 260 이상, 새 함정끼리 420 이상 띄움
+  // 새 함정은 종류별 1개. 트랙에 고르게 놓고 허들·진흙·스프링과 간격을 둠
   if (G.obstacles !== false) {
     const types = ['cones', 'balloons', 'drum', 'fan', 'slick', 'trash', 'conveyor'];
-    for (const type of types) {
-      for (let tries = 0; tries < 600; tries++) {
-        const x = R(850, TRACK - 500);
-        if (G.traps.some(t => Math.abs(x - t.x) < 260) || G.specialTraps.some(t => Math.abs(x - t.x) < 420) || G.springs.some(t => Math.abs(x - t.x) < 260) || G.muds.some(t => x >= t.x0 - 180 && x <= t.x1 + 180)) continue;
-        const lane = Math.floor(R(0, G.n));
-        G.specialTraps.push({ type, x, lane, width: type === 'balloons' ? 100 : type === 'fan' || type === 'slick' || type === 'conveyor' ? 76 : 36 });
-        break;
+    const start = 700, end = TRACK - 300, spacing = 320;
+    const available = x => !G.traps.some(t => Math.abs(x - t.x) < 140) &&
+      !G.springs.some(t => Math.abs(x - t.x) < 140) &&
+      !G.muds.some(t => x >= t.x0 - 100 && x <= t.x1 + 100) &&
+      !G.specialTraps.some(t => Math.abs(x - t.x) < spacing);
+    for (let i = 0; i < types.length; i++) {
+      const type = types[i], slot = start + (i + .5) * (end - start) / types.length;
+      let x = null;
+      for (let tries = 0; tries < 60; tries++) {
+        const candidate = Math.max(start, Math.min(end, slot + R(-180, 180)));
+        if (available(candidate)) { x = candidate; break; }
       }
+      // 난수 후보가 막히면 일정 간격으로 훑어 반드시 배치
+      if (x === null) {
+        for (let candidate = start; candidate <= end; candidate += 10) {
+          if (available(candidate)) { x = candidate; break; }
+        }
+      }
+      // 앞의 간격 조건까지 꽉 찬 경우에도 종류별 함정은 모두 남김
+      if (x === null) x = slot;
+      G.specialTraps.push({
+        type, x, half: type === 'drum' ? Math.floor(R(0, 2)) : null,
+        width: type === 'balloons' ? 100 : type === 'fan' || type === 'slick' || type === 'conveyor' ? 76 : 36
+      });
     }
   }
   G.specialTraps.sort((a, b) => a.x - b.x);
@@ -442,7 +458,10 @@ export function update(dt) {
         const t = G.specialTraps[k];
         if (t.lifted > 0 || r.trapHits[k] || Math.abs(r.x - t.x) > t.width / 2 + 8) continue;
         if (r.veh && r.veh.k === 'jet' && t.type !== 'fan') continue;
-        if (t.type === 'drum' && Math.abs(r.d - laneD(t.lane)) > 18) continue;
+        if (t.type === 'drum') {
+          const lane = Math.max(0, Math.min(G.n - 1, Math.floor((r.d + 16) / ((G.GD + 20) / G.n))));
+          if ((lane < G.n / 2 ? 0 : 1) !== t.half) continue;
+        }
         r.trapHits[k] = true;
         if (r.h >= 14) continue;
         if (t.type === 'cones') { r.coneT = Math.max(r.coneT, 1.2); say(r, '꼬깔꼬깔!'); }
