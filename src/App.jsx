@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { baseName, createGame, paintChar, titleOpts } from './game/engine.js';
 import { EV, eventPool, evCrowd, evLines } from './game/events.js';
 import { COLORS } from './game/constants.js';
+import { setSound, soundOn, unlock } from './game/sound.js';
 import './App.css';
 
 const TITLE = '미니 레이스 토너먼트';
@@ -509,6 +510,15 @@ const GUIDE = [
   ['08-replay', '리플레이와 보내기', ['▶ 리플레이로 카운트다운부터 다시 봐요.', '리플레이 중 📤 다른 사람에게 보내기 → 움짤(GIF) 또는 영상(MP4)', '다 만들어지면 📤 보내기(메신저 공유 창) 또는 ⬇ 저장']],
 ];
 // 처음엔 시스템 설정을 따르고, 누르면 그 선택을 기억(index.html이 다음 방문 때 먼저 적용)
+// 효과음 켜기/끄기(선택 기억). 다크 모드 버튼 왼쪽
+function SoundBtn() {
+  const [on, setOn] = useState(soundOn);
+  return (
+    <button type="button" className="theme-btn" role="switch" aria-checked={on} aria-label="효과음" title={on ? '효과음 끄기' : '효과음 켜기'} onClick={() => { setSound(!on); setOn(!on); }}>
+      <span className="theme-knob" aria-hidden="true">{on ? '🔊' : '🔇'}</span><span className="tb-l">{on ? '소리' : '꺼짐'}</span>
+    </button>
+  );
+}
 function ThemeBtn() {
   const root = document.documentElement;
   const [dark, setDark] = useState(() => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches));
@@ -520,7 +530,7 @@ function ThemeBtn() {
   };
   return (
     <button type="button" className="theme-btn" role="switch" aria-checked={dark} aria-label="다크 모드" onClick={flip}>
-      <span className="theme-knob" aria-hidden="true">{dark ? '☾' : '☀'}</span>{dark ? '다크' : '라이트'}
+      <span className="theme-knob" aria-hidden="true">{dark ? '☾' : '☀'}</span><span className="tb-l">{dark ? '다크' : '라이트'}</span>
     </button>
   );
 }
@@ -596,6 +606,7 @@ export default function App() {
   };
 
   const onStart = () => {
+    unlock();
     setDressing(-1);
     game().setHover(-1);
     game().start();
@@ -622,7 +633,7 @@ export default function App() {
       <header className="top">
         <h1>{TITLE} <button type="button" className="guide-btn" aria-label="가이드 보기" title="가이드" onClick={() => setGuide(true)}>?</button></h1>
         <p className="tagline">참가자를 정하고 출발! 1등과 꼴등은 누가 될까요?</p>
-        <ThemeBtn />
+        <div className="top-tools"><SoundBtn /><ThemeBtn /></div>
       </header>
       {v && setup && (
         <>

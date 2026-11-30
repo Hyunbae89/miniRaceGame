@@ -3,6 +3,7 @@ import { push } from "../engine.js";
 import { useItem } from "./items.js";
 import { robotStep } from "./robot.js";
 import { EV, eventPool, evCrowd, evLines } from "../events.js";
+import { sfx } from "../sound.js";
 import { G } from "../state.js";
 import { R, hsh } from "../util.js";
 export function say(r, t) {
@@ -387,6 +388,7 @@ export function update(dt) {
           r.pull = null;
           r.inv = r.spr + .6;
           sp.t = .4;
+          sfx('boing');
           say(r, '뿅! 뒤로~');
           break;
         }
@@ -536,6 +538,7 @@ export function liveRank() {
   return a;
 }
 export function finish() {
+  sfx('clap');
   G.state = 'podium';
   G.pt = 0;
   G.conf = [];
