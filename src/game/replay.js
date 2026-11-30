@@ -26,12 +26,11 @@ export function record() {
       speed: r.speed,
       mult: r.mult,
       stun: r.stun,
-      veh: r.veh ? {
-        k: r.veh.k
-      } : null,
+      veh: r.veh ? { ...r.veh } : null,
       item: r.item ? {
         k: r.item.k
       } : null,
+      ...(G.mode === 'item' ? { shield: r.shield, jumpBoots: r.jumpBoots, zap: r.zap, float: r.float, hop: r.hop } : {}),
       fin: r.fin,
       rank: r.rank,
       cur: r.cur,
@@ -51,11 +50,9 @@ export function record() {
       et: r.et
     })),
     hd: G.traps.map(t => t.u ? t.u.map(u => u.down ? '1' : '0').join('') : '').join('|'),
+    ...(G.mode === 'item' ? { lt: G.traps.map(t => t.lifted || 0) } : {}),
     bx: G.boxes.map(b => b.t > 0 ? '0' : '1').join(''),
-    ba: G.bananas.map(b => ({
-      x: b.x,
-      d: b.d
-    })),
+    ba: G.bananas.map(b => ({ x: b.x, d: b.d, g: b.g, life: b.life, owner: b.owner && b.owner.i })),
     po: G.portals.map(o => ({
       x: o.x,
       d: o.d,
@@ -108,7 +105,8 @@ export function applyFrame(f) {
       });
     });
   }
-  G.bananas = f.ba;
+  if (f.lt) G.traps.forEach((t, k) => t.lifted = f.lt[k] || 0);
+  G.bananas = f.ba.map(b => ({ ...b, owner: b.owner === undefined ? null : G.racers[b.owner] }));
   G.portals = f.po;
   G.bolts = f.bo;
   G.fx = f.fx;

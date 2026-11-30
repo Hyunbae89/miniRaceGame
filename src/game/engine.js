@@ -165,7 +165,7 @@ export function setN(v) {
   G.n = nn;
   G.state = 'idle';
   G.result = null;
-  G.msg = G.mode === 'item' ? '아이템전: ?박스를 먹으면 탈것·무기·함정이 랜덤으로! 시작을 눌러주세요.' : HINT;
+  G.msg = G.mode === 'item' ? '아이템전: ?박스를 먹으면 탈것·방어·공격 아이템이 랜덤으로! 시작을 눌러주세요.' : HINT;
   setup();
   push();
 }

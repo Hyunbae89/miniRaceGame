@@ -94,6 +94,11 @@ export function drawRace() {
   for (const t of G.traps) {
     const tx = t.x - G.camX + OFF;
     if (tx < -120 || tx > G.W + 120) continue;
+    if (t.lifted > 0) {
+      G.ctx.save();
+      G.ctx.globalAlpha = Math.min(1, t.lifted * 1.5);
+      G.ctx.translate(0, -28 * (1 - t.lifted / 1.2));
+    }
     if (t.type === 'water') {
       // 물웅덩이: 트랙을 가로지르는 물길, 잔물결이 흐름
       G.ctx.fillStyle = '#4aa3df';
@@ -113,6 +118,69 @@ export function drawRace() {
       // 허들: 레인마다 한 칸, 사선으로 늘어섬(위 레인부터 그려 아래 칸이 앞에 보이게)
       for (const u of t.u) hurdle(hx(t, u.d) - G.camX + OFF, GT + 16 + u.d + 4, u.down, u.ft);
     }
+    if (t.lifted > 0) G.ctx.restore();
+  }
+  for (const t of G.specialTraps) {
+    const tx = t.x - G.camX + OFF;
+    if (tx < -140 || tx > G.W + 140) continue;
+    const c = G.ctx, halfTop = GT + 16 + (t.half ? (G.GD + 20) / 2 : 0),
+      halfHeight = (G.GD + 20) / 2, laneY = t.type === 'drum' ? halfTop + halfHeight / 2 : GT + 16 + (G.GD + 20) / 2;
+    c.save();
+    if (t.lifted > 0) { c.globalAlpha = Math.min(1, t.lifted * 1.5); c.translate(0, -28 * (1 - t.lifted / 1.2)); }
+    if (t.type === 'cones') {
+      for (let k = 0; k < G.n; k++) {
+        const x = tx + (k % 2 ? 10 : -10), y = GT + 16 + (k + .5) * (G.GD + 20) / G.n;
+        c.fillStyle = 'rgba(243,156,18,.15)'; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill();
+        c.fillStyle = '#f39c12'; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x - 8, y + 5); c.lineTo(x + 8, y + 5); c.closePath(); c.fill();
+        c.fillStyle = '#fff'; c.fillRect(x - 5, y - 1, 10, 3);
+      }
+    } else if (t.type === 'balloons') {
+      c.fillStyle = 'rgba(76,201,240,.18)'; rr(tx - 50, GT + 3, 100, G.GD + 14, 12); c.fill();
+      for (let k = 0; k < 5; k++) {
+        const x = tx - 38 + k * 19, fall = (G.clock * 95 + k * 31) % (G.GD + 28), y = GT - 8 + fall;
+        c.strokeStyle = 'rgba(76,201,240,.75)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - 18); c.lineTo(x, y - 8); c.stroke();
+        c.fillStyle = '#4cc9f0'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill();
+      }
+    } else if (t.type === 'fan') {
+      c.fillStyle = 'rgba(112,214,255,.14)'; rr(tx - 38, GT + 3, 76, G.GD + 14, 10); c.fill();
+      for (let k = 0; k < 4; k++) { const y = GT + 16 + (k + .5) * (G.GD + 20) / 4;
+        c.strokeStyle = 'rgba(230,250,255,.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx - 34, y); c.lineTo(tx + 30, y); c.lineTo(tx + 22, y - 5); c.moveTo(tx + 30, y); c.lineTo(tx + 22, y + 5); c.stroke();
+      }
+      c.fillStyle = '#48a9d8'; c.beginPath(); c.arc(tx, laneY, 13, 0, 7); c.fill();
+      for (let k = 0; k < 3; k++) { const a = G.clock * 8 + k * 2.1; c.beginPath(); c.ellipse(tx + Math.cos(a) * 7, laneY + Math.sin(a) * 7, 6, 2.5, a, 0, 7); c.fillStyle = '#e9f9ff'; c.fill(); }
+    } else if (t.type === 'slick') {
+      c.fillStyle = 'rgba(235,248,255,.65)'; rr(tx - 38, GT + 3, 76, G.GD + 14, 12); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.95)';
+      for (let k = 0; k < 13; k++) { const y = GT + 10 + (k * 29) % G.GD; c.beginPath(); c.arc(tx + Math.sin(k * 5) * 23, y, 3 + (k % 2), 0, 7); c.fill(); }
+    } else if (t.type === 'drum') {
+      c.fillStyle = 'rgba(232,67,147,.18)';
+      c.fillRect(tx - 18, halfTop, 36, halfHeight);
+      c.fillStyle = 'rgba(232,67,147,.2)'; c.beginPath(); c.ellipse(tx, laneY + 4, 19, 8, 0, 0, 7); c.fill();
+      c.fillStyle = '#d94c8a'; c.beginPath(); c.ellipse(tx, laneY, 12, 7, 0, 0, 7); c.fill();
+      c.fillStyle = '#f7b7d3'; c.beginPath(); c.ellipse(tx, laneY - 2, 12, 6, 0, 0, 7); c.fill();
+      c.strokeStyle = '#8a365f'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(tx, laneY - 2, 12, 6, 0, 0, 7); c.stroke();
+      c.strokeStyle = '#f4c430'; c.lineWidth = 3; c.beginPath(); c.moveTo(tx - 5, laneY - 20); c.lineTo(tx + 4, laneY - 7); c.moveTo(tx + 6, laneY - 20); c.lineTo(tx - 3, laneY - 7); c.stroke();
+    } else if (t.type === 'trash') {
+      // 쓰레기봉투 더미: 모든 레인에 봉투 두 개씩(효과가 전체 레인이므로 그림도 전체)
+      c.fillStyle = 'rgba(112,83,61,.16)'; rr(tx - 26, GT + 3, 52, G.GD + 14, 10); c.fill();
+      for (let k = 0; k < G.n; k++) {
+        const y0 = GT + 16 + (k + .62) * (G.GD + 20) / G.n;
+        for (let j = 0; j < 2; j++) { const x = tx - 7 + j * 13 + (k % 2 ? 4 : -4), y = y0 - j * 2;
+          c.fillStyle = j ? '#777d80' : '#5f686b'; c.beginPath(); c.moveTo(x - 7, y - 9); c.quadraticCurveTo(x, y - 15, x + 7, y - 9); c.lineTo(x + 5, y + 2); c.quadraticCurveTo(x, y + 6, x - 5, y + 2); c.closePath(); c.fill();
+          c.strokeStyle = '#41494c'; c.lineWidth = 1; c.stroke();
+          c.strokeStyle = '#c9a227'; c.beginPath(); c.moveTo(x - 2, y - 13); c.lineTo(x + 2, y - 13); c.stroke();
+        }
+      }
+    } else if (t.type === 'conveyor') {
+      c.fillStyle = '#454b53'; rr(tx - 38, GT + 3, 76, G.GD + 14, 8); c.fill();
+      c.save(); c.beginPath(); rr(tx - 38, GT + 3, 76, G.GD + 14, 8); c.clip();
+      c.strokeStyle = '#f4c430'; c.lineWidth = 6;
+      for (let y = GT - 20 + (G.clock * 30 % 26); y < GT + G.GD + 40; y += 26) { c.beginPath(); c.moveTo(tx - 34, y); c.lineTo(tx + 34, y + 18); c.stroke(); }
+      c.fillStyle = '#fff'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center';
+      for (let y = GT + 24; y < GT + G.GD + 10; y += 36) c.fillText('←', tx, y);
+      c.restore();
+    }
+    c.restore();
   }
   // 스프링 발판
   for (const sp of G.springs) {
@@ -198,12 +266,31 @@ export function drawRace() {
     G.ctx.fillStyle = t.type === 'water' ? '#4aa3df' : '#e4572e';
     G.ctx.fillRect(mx0 + t.x / TRACK * mw - 1.5, my + 5, 3, mh - 5);
   }
+  const marks = { cones: '#f39c12', balloons: '#087fa5', drum: '#e84393', fan: '#147da5', slick: '#276f9e', trash: '#70533d', conveyor: '#8e44ad' };
+  for (const t of G.specialTraps) {
+    const color = marks[t.type], x = mx0 + t.x / TRACK * mw, y = my + 15;
+    G.ctx.strokeStyle = '#263238'; G.ctx.lineWidth = 1;
+    G.ctx.strokeRect(x - 3.5, my + 4.5, 7, mh - 4);
+    G.ctx.fillStyle = color; G.ctx.fillRect(x - 2.5, my + 5, 5, mh - 5);
+    G.ctx.beginPath();
+    if (t.type === 'cones') { G.ctx.moveTo(x, y - 6); G.ctx.lineTo(x - 6, y + 5); G.ctx.lineTo(x + 6, y + 5); G.ctx.closePath(); G.ctx.fill(); }
+    else if (t.type === 'balloons') { G.ctx.arc(x, y - 1, 5, 0, 7); G.ctx.fill(); G.ctx.beginPath(); G.ctx.moveTo(x - 3, y + 3); G.ctx.lineTo(x, y + 8); G.ctx.lineTo(x + 3, y + 3); G.ctx.fill(); }
+    else if (t.type === 'drum') { G.ctx.ellipse(x, y, 6, 4, 0, 0, 7); G.ctx.fill(); G.ctx.strokeStyle = '#fff'; G.ctx.lineWidth = 1; G.ctx.beginPath(); G.ctx.moveTo(x - 4, y - 1); G.ctx.lineTo(x + 4, y - 1); G.ctx.stroke(); }
+    else if (t.type === 'fan') { G.ctx.moveTo(x - 7, y); G.ctx.lineTo(x + 2, y - 6); G.ctx.lineTo(x + 2, y - 2); G.ctx.lineTo(x + 7, y - 2); G.ctx.lineTo(x + 7, y + 2); G.ctx.lineTo(x + 2, y + 2); G.ctx.lineTo(x + 2, y + 6); G.ctx.closePath(); G.ctx.fill(); }
+    else if (t.type === 'slick') { G.ctx.moveTo(x, y - 7); G.ctx.lineTo(x + 6, y); G.ctx.lineTo(x, y + 7); G.ctx.lineTo(x - 6, y); G.ctx.closePath(); G.ctx.fill(); }
+    else if (t.type === 'trash') { G.ctx.fillRect(x - 5, y - 5, 10, 10); G.ctx.strokeStyle = '#fff'; G.ctx.lineWidth = 1; G.ctx.strokeRect(x - 5, y - 5, 10, 10); }
+    else { G.ctx.moveTo(x + 7, y - 5); G.ctx.lineTo(x - 2, y - 5); G.ctx.lineTo(x - 2, y - 8); G.ctx.lineTo(x - 8, y); G.ctx.lineTo(x - 2, y + 8); G.ctx.lineTo(x - 2, y + 5); G.ctx.lineTo(x + 7, y + 5); G.ctx.closePath(); G.ctx.fill(); }
+  }
   for (const sp of G.springs) {
     G.ctx.fillStyle = '#2fb67c';
     G.ctx.fillRect(mx0 + sp.x / TRACK * mw - 1.5, my + 5 + (sp.d0 + 12) / (G.GD + 20) * (mh - 5), 3, Math.max(2, (sp.d1 - sp.d0) / (G.GD + 20) * (mh - 5)));
   }
   G.ctx.fillStyle = '#f4c430';
   for (const b of G.boxes) G.ctx.fillRect(mx0 + b.x / TRACK * mw - 1, my + 7 + b.d / G.GD * 10, 2, 2);
+  if (G.bananas.length) {
+    G.ctx.fillStyle = '#ffd43b';
+    for (const b of G.bananas) if (b.life > 0) G.ctx.fillRect(mx0 + b.x / TRACK * mw - 1.5, my + 7 + b.d / G.GD * 10, 3, 3);
+  }
   for (let k = 0; k < 4; k++) {
     G.ctx.fillStyle = k % 2 ? '#1e2b33' : '#fff';
     G.ctx.fillRect(mx1 - 4, my + k * 6.5, 4, 6.5);
@@ -239,17 +326,41 @@ export function drawRace() {
     G.ctx.beginPath();
     G.ctx.ellipse(x, y + 2, 10, 3, 0, 0, 7);
     G.ctx.fill();
-    const by = y - 26 + Math.sin(performance.now() / 300 + b.x) * 3;
-    G.ctx.fillStyle = '#f4c430';
-    rr(x - 11, by, 22, 22, 5);
+    const tm = G.clock + hsh(b.x) * 8,
+      by = y - 28 + Math.sin(tm * 2.2) * 3,
+      side = 5 + Math.sin(tm * .65) * 2.5,
+      front = 22 - side;
+    G.ctx.fillStyle = 'rgba(30,43,51,.22)';
+    G.ctx.beginPath();
+    G.ctx.ellipse(x, y + 1, 10, 3, 0, 0, 7);
     G.ctx.fill();
-    G.ctx.strokeStyle = '#1e2b33';
-    G.ctx.lineWidth = 2;
-    G.ctx.stroke();
-    G.ctx.fillStyle = '#1e2b33';
-    G.ctx.font = '17px Jua,sans-serif';
+    G.ctx.fillStyle = '#ffe27a';
+    G.ctx.beginPath();
+    G.ctx.moveTo(x - 11, by); G.ctx.lineTo(x - 11 + front, by - 5); G.ctx.lineTo(x + 11, by - 5); G.ctx.lineTo(x + 11 - front, by); G.ctx.closePath();
+    G.ctx.fill();
+    G.ctx.fillStyle = '#f4c430';
+    G.ctx.beginPath();
+    G.ctx.moveTo(x - 11, by); G.ctx.lineTo(x + 11 - side, by); G.ctx.lineTo(x + 11 - side, by + 20); G.ctx.lineTo(x - 11, by + 20); G.ctx.closePath();
+    G.ctx.fill();
+    G.ctx.fillStyle = '#d39a12';
+    G.ctx.beginPath();
+    G.ctx.moveTo(x + 11 - side, by); G.ctx.lineTo(x + 11, by - 5); G.ctx.lineTo(x + 11, by + 15); G.ctx.lineTo(x + 11 - side, by + 20); G.ctx.closePath();
+    G.ctx.fill();
+    G.ctx.strokeStyle = '#75510a';
+    G.ctx.lineWidth = 1.5;
+    G.ctx.strokeRect(x - 11, by, 22 - side, 20);
+    G.ctx.beginPath(); G.ctx.moveTo(x - 11, by); G.ctx.lineTo(x - 11 + front, by - 5); G.ctx.lineTo(x + 11, by - 5); G.ctx.lineTo(x + 11, by + 15); G.ctx.lineTo(x + 11 - side, by + 20); G.ctx.lineTo(x - 11, by + 20); G.ctx.closePath(); G.ctx.stroke();
+    G.ctx.fillStyle = '#fff6cf';
+    G.ctx.font = 'bold 17px Jua,sans-serif';
     G.ctx.textAlign = 'center';
-    G.ctx.fillText('?', x, by + 17);
+    G.ctx.fillText('?', x - side / 2, by + 15);
+    if (tm % 4 < .45) {
+      G.ctx.globalAlpha = .5 + Math.sin(tm * 14) * .4;
+      G.ctx.fillStyle = '#fff';
+      G.ctx.font = '12px sans-serif';
+      G.ctx.fillText('✦', x + (hsh(b.x + 2) * 20 - 10), by - 8);
+      G.ctx.globalAlpha = 1;
+    }
   }
   G.ctx.font = '20px sans-serif';
   G.ctx.textAlign = 'center';
@@ -322,11 +433,27 @@ export function drawRace() {
       rp: r.stun > 0 ? 1 - r.stun / 3.6 : 0
     });
     if (e) evFx(r.ev, px, py, eq, performance.now() / 1000);
-    if (r.item) {
-      G.ctx.font = '20px sans-serif';
-      G.ctx.textAlign = 'center';
-      G.ctx.fillStyle = '#000';
-      G.ctx.fillText(ITEMS.find(i => i.k === r.item.k).e, px, py - 88);
+    if (r.shield > 0) {
+      G.ctx.strokeStyle = 'rgba(120,220,255,' + (.45 + Math.sin(G.clock * 8) * .12) + ')';
+      G.ctx.lineWidth = 3;
+      G.ctx.beginPath(); G.ctx.ellipse(px, py - 26, 24, 39, 0, 0, 7); G.ctx.stroke();
+    }
+    if (r.veh && r.veh.k === 'wheel') {
+      G.ctx.strokeStyle = 'rgba(80,190,255,.5)'; G.ctx.lineWidth = 2;
+      G.ctx.beginPath(); G.ctx.ellipse(px, py - 24, 20, 34, 0, 0, 7); G.ctx.stroke();
+    }
+    if (r.float > 0) {
+      G.ctx.fillStyle = 'rgba(160,95,245,.22)';
+      G.ctx.beginPath(); G.ctx.arc(px, py - 27, 29, 0, 7); G.ctx.fill();
+    }
+    if (r.zap > 0) {
+      G.ctx.strokeStyle = '#ffe500'; G.ctx.lineWidth = 3; G.ctx.beginPath();
+      G.ctx.moveTo(px - 4, py - 66); G.ctx.lineTo(px + 2, py - 57); G.ctx.lineTo(px - 2, py - 57); G.ctx.lineTo(px + 5, py - 47); G.ctx.stroke();
+    }
+    if (r.veh && r.veh.total) {
+      const bw = 34, q = Math.max(0, r.veh.t / r.veh.total), by = GT + 16 + r.d + 11;
+      G.ctx.fillStyle = 'rgba(30,43,51,.65)'; rr(px - bw / 2, by, bw, 4, 2); G.ctx.fill();
+      G.ctx.fillStyle = r.veh.k === 'taxi' ? '#f1c40f' : '#43c982'; rr(px - bw / 2 + 1, by + 1, (bw - 2) * q, 2, 1); G.ctx.fill();
     }
     // 이름표·등수는 모아 두었다가 drawLabels에서 겹침 처리 후 그림
     labels.push({ r, px, py });
@@ -370,6 +497,20 @@ export function drawRace() {
     G.ctx.beginPath();
     G.ctx.ellipse(x, y, 9, 24, 0, 0, 7);
     G.ctx.stroke();
+  }
+  for (const r of G.racers) if (r.item && r.item.k === 'stun') {
+    const a = r.x - G.camX + OFF,
+      target = G.racers.filter(o => o !== r && !o.fin && o.x > r.x && o.x - r.x <= 600).sort((x, y) => x.x - y.x)[0],
+      b = target ? target.x - G.camX + OFF : Math.min(G.W, a + 82),
+      y = GT + 16 + r.d - 34;
+    G.ctx.strokeStyle = target ? 'rgba(244,196,48,.75)' : 'rgba(192,57,43,.45)';
+    G.ctx.lineWidth = 2; G.ctx.setLineDash([4, 4]); G.ctx.beginPath(); G.ctx.moveTo(a + 8, y); G.ctx.lineTo(b, target ? GT + 16 + target.d - 34 : y); G.ctx.stroke(); G.ctx.setLineDash([]);
+  }
+  const bluePortal = G.portals.find(o => o.c === '#2e86de'), orangePortal = G.portals.find(o => o.c === '#f39c12');
+  if (bluePortal && orangePortal) {
+    G.ctx.globalAlpha = Math.min(bluePortal.t, orangePortal.t) * .45;
+    G.ctx.strokeStyle = '#fff'; G.ctx.lineWidth = 2; G.ctx.setLineDash([6, 5]);
+    G.ctx.beginPath(); G.ctx.moveTo(bluePortal.x - G.camX + OFF, GT + 16 + bluePortal.d - 18); G.ctx.lineTo(orangePortal.x - G.camX + OFF, GT + 16 + orangePortal.d - 18); G.ctx.stroke(); G.ctx.setLineDash([]); G.ctx.globalAlpha = 1;
   }
   for (const o of G.bolts) {
     G.ctx.globalAlpha = Math.min(1, o.t * 3);
@@ -591,17 +732,24 @@ export function drawLabels(list) {
       lose = [px, py - 90, L[Math.floor(hsh(Math.round(before.time * 100)) * L.length)]];
     }
     if (r.fin) {
-      const box = { x: px - 17, y: py - 83, w: 34, h: 21 };
+      const badge = r.item ? 20 : 0,
+        box = { x: px - 17, y: py - 83, w: 34 + badge, h: 21 };
       if (hit(box)) { dots.push([px, py, r.color]); continue; }
       placed.push(box);
       G.ctx.textAlign = 'center';
       G.ctx.fillStyle = '#1e2b33';
       G.ctx.font = '18px Jua,sans-serif';
       G.ctx.fillText(r.rank + '위', px, py - 66);
+      if (r.item) {
+        G.ctx.fillStyle = '#fff'; G.ctx.strokeStyle = r.color; G.ctx.lineWidth = 1.5;
+        G.ctx.beginPath(); G.ctx.arc(px + 25, py - 70.5, 9, 0, 7); G.ctx.fill(); G.ctx.stroke();
+        G.ctx.font = '13px sans-serif'; G.ctx.fillText(ITEMS.find(i => i.k === r.item.k).e, px + 25, py - 65.5);
+      }
     } else {
       G.ctx.font = '14px Jua,sans-serif';
       const tw = Math.max(34, G.ctx.measureText(r.name).width + 14),
-        box = { x: px - tw / 2, y: py - 79, w: tw + (r.age === 'r' ? 21 : 0), h: 17 };
+        badge = r.item ? 20 : 0,
+        box = { x: px - tw / 2, y: py - 79, w: tw + badge + (r.age === 'r' ? 21 : 0), h: badge ? 19 : 17 };
       if (hit(box)) { dots.push([px, py, r.color]); continue; }
       placed.push(box);
       G.ctx.fillStyle = r.color;
@@ -610,6 +758,11 @@ export function drawLabels(list) {
       G.ctx.textAlign = 'center';
       G.ctx.fillStyle = ink(r.color);
       G.ctx.fillText(r.name, px, py - 66);
+      if (r.item) {
+        G.ctx.fillStyle = '#fff'; G.ctx.strokeStyle = r.color; G.ctx.lineWidth = 1.5;
+        G.ctx.beginPath(); G.ctx.arc(px + tw / 2 + 9, py - 70.5, 9, 0, 7); G.ctx.fill(); G.ctx.stroke();
+        G.ctx.font = '13px sans-serif'; G.ctx.fillText(ITEMS.find(i => i.k === r.item.k).e, px + tw / 2 + 9, py - 65.5);
+      }
       if (r.age === 'r') drawBattery(px + tw / 2 + 3, py - 79, r);
       // 지금 1등(아직 도착 전): 이름표 위 작은 왕관
       if (r.cur === 1 && (G.state === 'run' || G.state === 'replay')) crown(px, py - 84);
