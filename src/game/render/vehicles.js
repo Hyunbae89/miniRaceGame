@@ -36,17 +36,6 @@ export function drawVeh(k, t) {
     c.fillStyle = '#7f8c8d'; rr(-15, -38, 8, 17, 3); c.fill(); c.fillStyle = '#ff9f1c';
     c.beginPath(); c.moveTo(-16, -21); c.lineTo(-5, -21); c.lineTo(-10.5, 2 + wob); c.fill();
     c.fillStyle = '#ffdf57'; c.beginPath(); c.moveTo(-13, -20); c.lineTo(-8, -20); c.lineTo(-10.5, -2 + wob); c.fill();
-  } else if (k === 'boots') {
-    // 고무장화: 노란 장화 한 짝
-    c.fillStyle = '#f1c40f'; rr(-9, -14, 10, 13, 3); c.fill(); c.fillRect(-12, -5, 14, 4); c.strokeStyle = '#8a6d1f'; c.lineWidth = 1; c.strokeRect(-9, -14, 10, 13);
-  } else if (k === 'coffee') {
-    // 커피: 머그 컵과 김(흔들리는 곡선)
-    c.fillStyle = '#a65e2e'; rr(-8, -24, 14, 15, 3); c.fill(); c.strokeStyle = '#f5e6d3'; c.beginPath(); c.arc(7, -17, 4, -Math.PI / 2, Math.PI / 2); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.moveTo(-4, -27 - Math.sin(t * 4)); c.quadraticCurveTo(-7, -32, -3, -34); c.stroke();
-  } else if (k === 'flag') {
-    // 응원 깃발: 깃대와 바람에 흔들리는 빨간 깃발
-    c.strokeStyle = '#75510a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-12, -18); c.lineTo(-12, -46); c.stroke(); c.fillStyle = '#e74c3c';
-    c.beginPath(); c.moveTo(-11, -45); c.lineTo(4, -41 + Math.sin(t * 7) * 2); c.lineTo(-11, -36); c.closePath(); c.fill();
   } else if (k === 'balloon') {
     // 풍선 세 개: 실을 늘어뜨리고 천천히 흔들림
     for (let j = 0; j < 3; j++) { const bx = -8 + j * 8, by = -48 - Math.sin(t * 3 + j) * 2; c.strokeStyle = '#777'; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, by + 6); c.lineTo(0, -24); c.stroke(); c.fillStyle = ['#ed6a9e','#55b8ee','#f5c542'][j]; c.beginPath(); c.ellipse(bx, by, 5, 7, 0, 0, 7); c.fill(); }

@@ -35,8 +35,8 @@ export function record() {
       item: r.item ? {
         k: r.item.k
       } : null,
-      // 아이템전 전용 값(방패·점프화·번개·떠 있음·뜀)은 아이템전일 때만 기록
-      ...(G.mode === 'item' ? { shield: r.shield, jumpBoots: r.jumpBoots, zap: r.zap, float: r.float, hop: r.hop } : {}),
+      // 아이템전 전용 값(방패·점프화·번개·떠 있음·뜀·장화)은 아이템전일 때만 기록
+      ...(G.mode === 'item' ? { shield: r.shield, jumpBoots: r.jumpBoots, zap: r.zap, float: r.float, hop: r.hop, boots: r.boots } : {}),
       fin: r.fin,
       rank: r.rank,
       cur: r.cur,
