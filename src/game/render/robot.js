@@ -130,7 +130,7 @@ export function robotBody(P, r, o, f, now) {
     G.ctx.arc(kn[0], kn[1], 1.8, 0, 7);
     G.ctx.fill();
     // 발 장비가 있으면 그 모양으로, 없으면 기본 발판을 그림
-    if (r.foot) robotFoot(r.foot, e[0], e[1], Math.max(0, Math.min(1, (P.lift - e[1] - .5) / 4)), s ? joint : shade(joint, .25), legCol);else {
+    if (r.foot) robotFoot(r.foot, e[0], e[1], lg.curl ?? Math.max(0, Math.min(1, (P.lift - e[1] - .5) / 4)), s ? joint : shade(joint, .25), legCol);else {
       rr(e[0] - 3, e[1] - 2.4, 8.5, 3.6, 1);
       G.ctx.fill();
     }
@@ -190,6 +190,7 @@ export function robotBody(P, r, o, f, now) {
   if (r.neck) hazard(r.neckC, sp, o.run ? 1 : 0);
   // 머리(환호 때 360도 회전)
   G.ctx.save();
+  if (P.headDrop) G.ctx.translate(0, P.headDrop);
   G.ctx.translate(0, -45);
   G.ctx.rotate(P.head + (o.cheer || o.win || o.swagger ? now * 6 % (Math.PI * 2) : 0));
   G.ctx.translate(0, 45);
