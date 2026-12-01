@@ -692,6 +692,21 @@ export function drawRace() {
     G.ctx.fillStyle = '#c0392b';
     G.ctx.fillRect(0, G.H - 5, G.W * Math.min(1, G.rp / dur), 5);
   }
+  // 번개·낙뢰 알림: 미니맵 바로 아래 가운데에 어두운 알림창을 쌓아 보여 줌(마지막 .4초 동안 흐려짐)
+  if (G.notes && G.notes.length && G.state !== 'podium') {
+    G.ctx.font = '14px Jua,sans-serif';
+    G.ctx.textAlign = 'center';
+    G.notes.forEach((n, k) => {
+      const w = Math.min(G.W - 40, G.ctx.measureText(n.s).width + 24), y = 46 + k * 26;
+      G.ctx.globalAlpha = Math.min(1, n.t / .4);
+      G.ctx.fillStyle = 'rgba(30,43,51,.82)';
+      rr(G.W / 2 - w / 2, y, w, 22, 11);
+      G.ctx.fill();
+      G.ctx.fillStyle = '#ffe066';
+      G.ctx.fillText(n.s, G.W / 2, y + 16, w - 16);
+    });
+    G.ctx.globalAlpha = 1;
+  }
   // 순위 배너(1~3위 도착): 화면을 어둡게 덮고 가운데에 큰 글씨
   if (G.banner && G.banner.t > 0) {
     G.ctx.fillStyle = 'rgba(30,43,51,.25)';

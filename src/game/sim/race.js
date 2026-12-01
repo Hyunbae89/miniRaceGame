@@ -57,6 +57,7 @@ export function setup() {
   G.rt = 0;
   G.slowT = 0;
   G.banner = null;
+  G.notes = [];
   G.manual = false;
   G.boxes = [];
   G.bananas = [];
