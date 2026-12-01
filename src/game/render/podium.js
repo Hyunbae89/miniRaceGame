@@ -4,10 +4,12 @@ import { drawPerson } from "./character.js";
 import { bubble } from "./race.js";
 import { G } from "../state.js";
 import { VR, fitText, hsh, ink, rr, backOut, bounceOut, lerp } from "../util.js";
-// 시상식 색종이: 2.9초가 넘으면 매 프레임 3장씩 떨어뜨림
+// 등장 순서: 응원단(0~1.4초) → 3·2·1위 착지(OFF만큼 늦춤) → 꼴찌(LT초부터 걸어 들어옴)
+const OFF = 1.2, LT = OFF + 2.4;
+// 시상식 색종이: 2.9+OFF초가 넘으면 매 프레임 3장씩 떨어뜨림
 export function podiumStep(dt) {
   if (G.snapT > 0) G.snapT -= dt;
-  if (G.pt > 2.9) for (let k = 0; k < 3; k++) G.conf.push({
+  if (G.pt > 2.9 + OFF) for (let k = 0; k < 3; k++) G.conf.push({
     x: VR(0, G.W),
     y: -10,
     vx: VR(-40, 40),
@@ -27,7 +29,7 @@ export function podiumStep(dt) {
 // 조명 세기: t0초부터 0.6초 페이드인 → 4.5초 유지 → 0.6초 페이드아웃 후 전체 컬러로 복귀
 const SPOT_FI = .6,
   SPOT_HOLD = 4.5,
-  SPOT_T0 = { first: 3.4, last: 2.4, nth: 3 };
+  SPOT_T0 = { first: 3.4 + OFF, last: LT + 1.6, nth: 3 + OFF };
 // t0 시점에 켠 조명의 현재 세기(0~1)
 export function spotA(t0) {
   return Math.min((G.pt - t0) / SPOT_FI, (t0 + SPOT_FI + SPOT_HOLD + SPOT_FI - G.pt) / SPOT_FI);
@@ -151,8 +153,6 @@ export function drawPodium() {
   // 바닥 띠
   G.ctx.fillStyle = '#3b2f3f';
   G.ctx.fillRect(0, 360, G.W, G.H - 360);
-  // 시상대 뒤 응원단(시상대보다 먼저 그려 대 뒤에 서 있게)
-  cheerCrowd();
   // 제목 '시상식'
   G.ctx.textAlign = 'center';
   G.ctx.fillStyle = '#fff';
@@ -164,17 +164,17 @@ export function drawPodium() {
       x: G.W / 2,
       h: 100,
       c: '#f4c430',
-      d: 2.2
+      d: 2.2 + OFF
     }, {
       x: G.W / 2 - dx,
       h: 70,
       c: '#c0c6cc',
-      d: 1.4
+      d: 1.4 + OFF
     }, {
       x: G.W / 2 + dx,
       h: 50,
       c: '#cd7f32',
-      d: .6
+      d: .6 + OFF
     }];
   // 시상대마다: 대 그리기 → 이름 → 착지 애니메이션 → 사람·말풍선·트로피
   slots.forEach((sl, k) => {
@@ -237,7 +237,7 @@ export function drawPodium() {
   if (G.n > 1 && G.fin[G.n - 1]) {
     const lx = lastX(),
       r = G.fin[G.n - 1],
-      u = Math.min(1, Math.max(0, (G.pt - .2) / 1.6)),
+      u = Math.min(1, Math.max(0, (G.pt - LT) / 1.6)),
       x = -40 + (lx + 40) * u,
       walk = u < 1;
     // 꼴찌 쪽 어두운 바닥 삼각형
@@ -253,7 +253,7 @@ export function drawPodium() {
     if (!walk && r.age !== 'r') {
       G.ctx.fillStyle = 'rgba(79,195,247,.5)';
       G.ctx.beginPath();
-      G.ctx.ellipse(x + 6, 374, Math.max(0, Math.min(34, (G.pt - 1.8) * 14)), 6, 0, 0, 7);
+      G.ctx.ellipse(x + 6, 374, Math.max(0, Math.min(34, (G.pt - LT - 1.6) * 14)), 6, 0, 0, 7);
       G.ctx.fill();
     }
     // 꼴찌 캐릭터: 걷는 중이면 걸음, 멈추면 우는 자세
@@ -287,7 +287,7 @@ export function drawPodium() {
   if (G.want === 'nth' && N > 3 && N < G.n && G.fin[N - 1]) {
     const nx = G.W - lastX(),
       r = G.fin[N - 1],
-      u = Math.min(1, Math.max(0, (G.pt - .6) / 1.6)),
+      u = Math.min(1, Math.max(0, (G.pt - .6 - OFF) / 1.6)),
       x = G.W + 40 - (G.W + 40 - nx) * u,
       walk = u < 1,
       fy = 372;
@@ -338,6 +338,8 @@ export function drawPodium() {
     G.ctx.fillRect(-4, -2, 8, 4);
     G.ctx.restore();
   }
+  // 응원단은 사람들 중 맨 위에 그림(조명 흑백 처리 전)
+  cheerCrowd();
   pressCams();
   // 응원 포커스: 1등 원함이면 1위, 꼴등 원함이면 꼴찌에게 컬러 조명, 나머지는 흑백
   // N등 원함: 2·3등은 그 시상대, 4등부터는 오른쪽에서 걸어 들어온 자리
@@ -352,47 +354,51 @@ export function drawPodium() {
   // 결과에서 고른 사람 강조(마지막에 그려 위에 보이게)
   podiumFocusMark();
 }
-// 응원단: 4명 이상일 때 시상대(1·2·3위)·꼴찌·N등 원함 대상이 아닌 사람들이 시상대 뒤 한 단 높은 자리에 작게(앞줄 0.62배, 뒷줄 0.52배) 늘어서 응원.
-// 처음 1.5초 동안 가까운 쪽 옆에서 걸어 들어옴. 이름표는 생략
+// 응원단: 4명 이상일 때 시상대(1·2·3위)·꼴찌·N등 원함 대상이 아닌 사람들이 시상대 아래 바닥에 작게(앞줄 0.7배, 뒷줄 0.6배) 늘어서 응원.
+// 시상식 맨 처음(0~1.4초) 가까운 쪽 옆에서 걸어 들어옴. 이름표는 생략
 function cheerCrowd() {
   if (G.n < 4) return;
   const N = Math.min(G.wantN, G.n - 1),
     skip = new Set([G.fin[0], G.fin[1], G.fin[2], G.fin[G.n - 1], G.want === 'nth' && N > 3 ? G.fin[N - 1] : null]),
     list = G.fin.filter((r) => r && !skip.has(r));
   if (!list.length) return;
-  // 자리: 꼴찌(왼쪽)와 N등(오른쪽) 사이에서 1위 바로 뒤(가운데 ±80)는 비우고 고르게. 10명이 넘으면 두 줄
-  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, gap = 80, segL = G.W / 2 - gap - x0, len = segL + (x1 - G.W / 2 - gap),
-    rows = list.length > 10 ? 2 : 1, per = Math.ceil(list.length / rows);
-  const at = (u) => (u * len < segL ? x0 + u * len : G.W / 2 + gap + u * len - segL);
+  // 자리: 시상대 아래 바닥 띠에서 꼴찌(왼쪽)와 N등(오른쪽) 사이에 고르게(시상대·이름표·말풍선과 안 겹침).
+  // 한 줄에 36px 간격으로 다 못 서면(좁은 모바일) 두 줄: 뒷줄은 조금 위·작게
+  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, cap = Math.max(1, Math.floor((x1 - x0) / 36)),
+    rows = list.length > cap ? 2 : 1, per = Math.ceil(list.length / rows);
+  const at = (u) => lerp(x0, x1, u);
   const spots = list.map((r, k) => {
     const row = Math.floor(k / per), j = k - row * per, m = Math.min(per, list.length - row * per);
     return { r, row, x: at((j + (row ? .9 : .5)) / (m + (row ? .4 : 0))), k };
   }).sort((a, b) => b.row - a.row);
   for (const sp of spots) {
-    const sc = sp.row ? .52 : .62, y = sp.row ? 246 : 264,
-      a = Math.min(1, Math.max(0, (G.pt - sp.k * .06) / 1.5)),
+    const sc = sp.row ? .6 : .7, y = sp.row ? 396 : 412,
+      a = Math.min(1, Math.max(0, (G.pt - sp.k * .03) / 1)),
       from = sp.x < G.W / 2 ? -30 : G.W + 30,
       x = lerp(from, sp.x, 1 - Math.pow(1 - a, 2));
     G.ctx.save();
     G.ctx.translate(x, y);
-    G.ctx.scale(sc, sc);
+    // 가운데보다 오른쪽(3위 쪽) 사람은 왼쪽(시상대 쪽)을 바라봄
+    G.ctx.scale(sp.x > G.W / 2 ? -sc : sc, sc);
     // 걸어오는 동안은 걷기, 도착하면 박자가 서로 다른 환호
     drawPerson(0, 0, sp.r, a < 1 ? { run: true, ph: G.pt * 14 } : { cheer: true, ph: G.pt * 8 + sp.k * 1.7 });
     G.ctx.restore();
   }
 }
-// 취재 카메라: 시상식 2.4초부터 위쪽 빈 하늘(제목 양옆~아래)에 7대가 차례로 튀어나와, 저마다 다른 박자로 플래시를 터뜨림.
+// 취재 카메라: 시상식 2.4+OFF초부터 위쪽 빈 하늘(제목 양옆~아래)에 7대가 차례로 튀어나와, 저마다 다른 박자로 플래시를 터뜨림.
 // 위치·박자는 hsh·시간으로만 정해 경기 결과와 무관. 렌즈 위치는 G.podCams에 남겨 누르면 사진을 찍게 함(engine)
 const CAMS = 7;
 function pressCams() {
   G.podCams = [];
-  const c = G.ctx, t0 = 2.4;
+  const c = G.ctx, t0 = 2.4 + OFF;
   for (let k = 0; k < CAMS; k++) {
     const a = G.pt - t0 - k * .18;
     if (a <= 0) continue;
-    const s = bounceOut(Math.min(1, a / .45)),
-      x = G.W * (.08 + .84 * (k + .5) / CAMS) + (hsh(k * 3.1) - .5) * 30,
-      y = 92 + hsh(k * 7.3) * 46 + (k % 2 ? 18 : 0),
+    // 가운데(1위 위) 카메라는 1위 말풍선과 겹치지 않게 '시상식' 글자 바로 아래에
+    const mid = k === CAMS >> 1,
+      s = bounceOut(Math.min(1, a / .45)),
+      x = mid ? G.W / 2 : G.W * (.08 + .84 * (k + .5) / CAMS) + (hsh(k * 3.1) - .5) * 30,
+      y = mid ? 80 : 92 + hsh(k * 7.3) * 46 + (k % 2 ? 18 : 0),
       tilt = (hsh(k * 5.7) - .5) * .5;
     c.save();
     c.translate(x, y);

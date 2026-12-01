@@ -133,8 +133,8 @@ const scenarios = {
     recLog = null; g.exportVideo();
     let s = 0; while (v().busy && s < 60 * 120) { step(); s++; }
     if (!recLog || recLog.end === undefined) throw new Error('녹화가 끝나지 않음');
-    // r.sec은 카운트다운 3초를 포함한 레이스 시간. 리플레이 끝 여유 0.5초 + 시상식(꼴등 원함: 조명 끝 8.1초 + 2초)
-    const sec = (recLog.end - recLog.start) / 1000, need = r.sec + .5 + 10.1;
+    // r.sec은 카운트다운 3초를 포함한 레이스 시간. 리플레이 끝 여유 0.5초 + 시상식(꼴등 원함: 조명 끝 10.9초 + 2초)
+    const sec = (recLog.end - recLog.start) / 1000, need = r.sec + .5 + 12.9;
     if (Math.abs(sec - need) > 1.5) throw new Error('녹화 길이 ' + sec.toFixed(1) + '초, 기대 약 ' + need.toFixed(1) + '초');
     if (!v().file) throw new Error('저장 파일이 준비되지 않음');
     return { ...r, recSec: Math.round(sec) };

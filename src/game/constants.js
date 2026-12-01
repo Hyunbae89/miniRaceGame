@@ -50,7 +50,7 @@ export const NAMES = {
   f: ['미아', '엘리스', '릴리', '아바', '클로이', '조이', '루비', '그레이스', '엘라', '루나', '안젤라', '아이비', '에이미', '루시', '소피아', '진', '아이리스', '제인', '로즈', '안나']
 };
 // 아이템전 아이템: k 종류, n 이름, e 이모지, 탈것은 m 속도 배율·t 지속 시간(초)
-// 새 아이템 9종(방패 bubble, 장화 boots, 커피 coffee, 깃발 flag, 풍선 balloon, 점프화 jump, 번개 lightning, 염력 telekinesis, 역전 택시 taxi)
+// 새 아이템(방패 bubble, 장화 boots, 풍선 balloon, 점프화 jump, 번개 lightning, 낙뢰 thunder, 염력 telekinesis, 역전 택시 taxi)
 // m·t가 있는 것은 탈것으로 r.veh에 실어 달리고, 없는 것은 효과형으로 sim/items.js가 처리함
 export const ITEMS = [{
   k: 'jet',
@@ -109,11 +109,7 @@ export const ITEMS = [{
 }, {
   k: 'bubble', n: '비눗방울 방패', e: '🫧'
 }, {
-  k: 'boots', n: '고무장화', e: '🥾', m: 1.15, t: 4
-}, {
-  k: 'coffee', n: '커피 한 모금', e: '☕', m: 1.28, t: 4
-}, {
-  k: 'flag', n: '응원 깃발', e: '🚩', m: 1.35, t: 2.8
+  k: 'boots', n: '고무장화', e: '🥾'
 }, {
   k: 'balloon', n: '풍선', e: '🎈', m: 1.22, t: 3.5
 }, {
@@ -121,9 +117,11 @@ export const ITEMS = [{
 }, {
   k: 'lightning', n: '번개', e: '⚡'
 }, {
+  k: 'thunder', n: '낙뢰', e: '🌩️'
+}, {
   k: 'telekinesis', n: '염력', e: '🔮'
 }, {
-  k: 'taxi', n: '역전 택시', e: '🚕', m: 2.2, t: 3
+  k: 'taxi', n: '역전 택시', e: '🚕', m: 1.8, t: 3
 }];
 // 배경 관중·행인의 피부색 후보(해시로 고름, render/background.js 참고)
 export const SKIN = ['#f5d0b0', '#e8b98f', '#c68c5c', '#8d5a3b', '#f2c9a5', '#d9a273', '#b07548', '#f5d0b0'];

@@ -57,6 +57,7 @@ export function setup() {
   G.rt = 0;
   G.slowT = 0;
   G.banner = null;
+  G.notes = [];
   G.manual = false;
   G.boxes = [];
   G.bananas = [];
@@ -157,7 +158,7 @@ export function setup() {
   G.springs.sort((a, b) => a.x - b.x);
   // 새 함정은 종류별 1개. 트랙에 고르게 놓고 허들·진흙·스프링과 간격을 둠
   if (G.obstacles !== false) {
-    const types = ['cones', 'balloons', 'drum', 'fan', 'slick', 'trash', 'conveyor'];
+    const types = ['cones', 'fan', 'trash', 'conveyor'];
     const start = 700, end = TRACK - 300, spacing = 320;
     // 놓을 수 있는 자리: 허들·물웅덩이·스프링은 140, 진흙은 100 떨어져야 하고, 특수 함정끼리는 320 이상 떨어져야 함
     const available = x => !G.traps.some(t => Math.abs(x - t.x) < 140) &&
@@ -165,7 +166,7 @@ export function setup() {
       !G.muds.some(t => x >= t.x0 - 100 && x <= t.x1 + 100) &&
       !G.boxes.some(b => Math.abs(x - b.x) < 140) &&
       !G.specialTraps.some(t => Math.abs(x - t.x) < spacing);
-    // 특수 함정 7종을 종류별 구역(slot)에 한 개씩 놓음. 구역 가운데에서 ±180 안 무작위 위치를 고르고, 막히면 10 단위로 훑음
+    // 특수 함정 4종을 종류별 구역(slot)에 한 개씩 놓음. 구역 가운데에서 ±180 안 무작위 위치를 고르고, 막히면 10 단위로 훑음
     for (let i = 0; i < types.length; i++) {
       const type = types[i], slot = start + (i + .5) * (end - start) / types.length;
       let x = null;
@@ -184,10 +185,10 @@ export function setup() {
         if (G.boxes.some(b => Math.abs(slot - b.x) < 140)) continue;
         x = slot;
       }
-      // 함정 한 개 추가: 북은 위·아래 절반 중 한쪽(half), 풍선은 폭 100, 선풍기·미끄럼·컨베이어는 76, 나머지는 36
+      // 함정 한 개 추가: 쓰레기는 폭 100, 선풍기·컨베이어는 76, 꼬깔은 36
       G.specialTraps.push({
-        type, x, half: type === 'drum' ? Math.floor(R(0, 2)) : null,
-        width: type === 'balloons' || type === 'trash' ? 100 : type === 'fan' || type === 'slick' || type === 'conveyor' ? 76 : 36
+        type, x,
+        width: type === 'trash' ? 100 : type === 'fan' || type === 'conveyor' ? 76 : 36
       });
     }
   }
@@ -254,12 +255,9 @@ export function setup() {
       inMud: false,
       trapHits: {},
       coneT: 0,
-      balloonT: 0,
       fanT: 0,
-      fanM: .72,
-      slickT: 0,
+      fanM: .78,
       trashT: 0,
-      drumT: 0,
       conveyorT: 0,
       bat: 100,
       heat: 0,
@@ -302,7 +300,7 @@ export function update(dt) {
     // 꼴찌가 확정되고 결승선이 800보다 더 남으면 장애물 무시 모드로 질주
     if (!r.ghost && G.n > 1 && G.fin.length === G.n - 1 && TRACK - r.x > 800) {
       r.ghost = true;
-      r.stun = r.trip = r.spr = r.hop = r.float = r.h = r.splashT = r.coneT = r.balloonT = r.fanT = r.slickT = r.trashT = r.drumT = r.conveyorT = r.zap = 0;
+      r.stun = r.trip = r.spr = r.hop = r.float = r.h = r.splashT = r.coneT = r.fanT = r.trashT = r.conveyorT = r.zap = 0;
       r.slow = 0;
       r.inMud = false;
       r.pull = null;
@@ -314,11 +312,8 @@ export function update(dt) {
     r.slow -= dt;
     r.splashT = Math.max(0, (r.splashT || 0) - dt);
     r.coneT = Math.max(0, r.coneT - dt);
-    r.balloonT = Math.max(0, r.balloonT - dt);
     r.fanT = Math.max(0, r.fanT - dt);
-    r.slickT = Math.max(0, r.slickT - dt);
     r.trashT = Math.max(0, r.trashT - dt);
-    r.drumT = Math.max(0, r.drumT - dt);
     r.conveyorT = Math.max(0, r.conveyorT - dt);
     r.shield = Math.max(0, r.shield - dt);
     r.jumpBoots = Math.max(0, r.jumpBoots - dt);
@@ -380,24 +375,21 @@ export function update(dt) {
       let m = r.mult + Math.min(gap / 450, 1) * .28 - (gap < 1 ? .08 : 0);
       // 로봇은 배터리·부스터 규칙(robot.js)이 목표 속도를 정함
       if (r.age === 'r') m = robotStep(r, dt, gap);
-      // 어린이는 막판(결승선 70% 이후) 조금 느려짐
-      if (r.age === 'c' && r.x > TRACK * .7) m *= .97;
-      // 상태별 속도 배율을 곱함: 밀림·잡힘 감속, 번개, 꼬깔, 풍선, 선풍기, 미끄럼, 쓰레기, 북(가속) 순
+      // 어린이는 막판(결승선 70% 이후) 조금 느려짐(일반전 .985, 아이템전 .97)
+      if (r.age === 'c' && r.x > TRACK * .7) m *= G.mode === 'item' ? .97 : .985;
+      // 상태별 속도 배율을 곱함: 밀림·잡힘 감속, 번개 감전, 물웅덩이(장화 .9), 꼬깔, 선풍기, 쓰레기 순
       if (r.slow > 0) m *= .55;
-      if (r.zap > 0) m *= .78;
-      if (r.splashT > 0) m *= .6;
+      if (r.zap > 0) m *= .55;
+      if (r.splashT > 0) m *= r.boots > 0 ? .9 : .6;
       if (r.coneT > 0) m *= .78;
-      if (r.balloonT > 0) m *= .65;
       if (r.fanT > 0) m *= r.fanM;
-      if (r.slickT > 0) m *= r.boots > 0 || r.veh && r.veh.k === 'boots' ? .9 : .8;
       if (r.trashT > 0) m *= .78;
-      if (r.drumT > 0) m *= 1.18;
       // 탈것을 타고 있으면 탈것 배율(m)을 곱함
       if (r.veh) m *= r.veh.m;
       // 진흙 구역: 낮게 있으면 느려짐(로봇 .42, 장화 .85, 그 밖 .55). 제트팩·택시·점프화는 면제
       const mud = !r.ghost && r.h < 14 && !r.jumpBoots && !(r.veh && (r.veh.k === 'jet' || r.veh.k === 'taxi')) && G.muds.some(z => r.x >= z.x0 && r.x <= z.x1);
       if (mud) {
-        m *= r.age === 'r' ? .42 : r.boots > 0 || r.veh && r.veh.k === 'boots' ? .85 : .55;
+        m *= r.age === 'r' ? .42 : r.boots > 0 ? .85 : .55;
         if (!r.inMud) say(r, r.age === 'r' ? '오작동!' : '진흙!');
       }
       r.inMud = mud;
@@ -428,8 +420,7 @@ export function update(dt) {
     // depth steering
     // 레인 이동 목표(td)를 가끔 새로 뽑음(초당 약 .7회)
     if (Math.random() < dt * .7) r.td = R(-8, G.GD - 4);
-    const steer = r.slickT > 0 ? r.boots > 0 || r.veh && r.veh.k === 'boots' ? .9 : .8 : 1;
-    const st = Math.max(-60 * dt, Math.min(60 * dt, r.td - r.d)) * steer;
+    const st = Math.max(-60 * dt, Math.min(60 * dt, r.td - r.d));
     r.d += st + r.vd * dt;
     r.vd *= Math.pow(.01, dt);
     for (const o of G.racers) {
@@ -526,21 +517,13 @@ export function update(dt) {
         // 발동 조건: 들어 올려진 함정, 이미 밟은 함정, 닿지 않은 거리는 건너뜀
         if (t.lifted > 0 || r.trapHits[k] || Math.abs(r.x - t.x) > t.width / 2 + 8) continue;
         if (r.veh && r.veh.k === 'jet' && t.type !== 'fan') continue;
-        if (t.type === 'drum') {
-          // 북은 주자의 레인이 위쪽 절반인지 아래쪽 절반인지 맞을 때만 발동
-          const lane = Math.max(0, Math.min(G.n - 1, Math.floor((r.d + 16) / ((G.GD + 20) / G.n))));
-          if ((lane < G.n / 2 ? 0 : 1) !== t.half) continue;
-        }
         // 한 번 밟은 특수 함정은 기록해 다시 발동하지 않게 함
         r.trapHits[k] = true;
         // 충분히 뜬 주자(높이 14 이상)는 특수 함정 효과를 받지 않음
         if (r.h >= 14) continue;
-        // 종류별 효과: 꼬깔 1.2초 감속, 풍선 1.5초 감속, 북 1초 가속, 선풍기 1초 맞바람(배율 .72·.85·.9), 미끄럼 .7초, 쓰레기 .5초, 역방향 컨베이어 .5초 뒤로 밀림
+        // 종류별 효과: 꼬깔 1.2초 감속, 선풍기 1초 맞바람(배율 .78·.85·.9), 쓰레기 .5초, 역방향 컨베이어 .5초 뒤로 밀림
         if (t.type === 'cones') { r.coneT = Math.max(r.coneT, 1.2); say(r, '꼬깔꼬깔!'); }
-        if (t.type === 'balloons') { r.balloonT = Math.max(r.balloonT, 1.5); say(r, '철퍽!'); }
-        if (t.type === 'drum') { r.drumT = Math.max(r.drumT, 1); say(r, '둥둥!'); }
-        if (t.type === 'fan') { r.fanT = Math.max(r.fanT, 1); r.fanM = r.veh && r.veh.k === 'jet' ? .9 : r.age === 'r' ? .85 : .72; say(r, '맞바람!'); }
-        if (t.type === 'slick') { r.slickT = Math.max(r.slickT, .7); say(r, '미끌!'); }
+        if (t.type === 'fan') { r.fanT = Math.max(r.fanT, 1); r.fanM = r.veh && r.veh.k === 'jet' ? .9 : r.age === 'r' ? .85 : .78; say(r, '맞바람!'); }
         if (t.type === 'trash') { r.trashT = Math.max(r.trashT, .5); G.fx.push({ x: r.x, d: r.d, t: 0, s: '으엑!', b: 1, ri: r.i }); }
         if (t.type === 'conveyor') { r.conveyorT = Math.max(r.conveyorT, .5); say(r, '뒤로 밀려!'); }
         break;
@@ -556,7 +539,7 @@ export function update(dt) {
         r.spr -= dt;
         const p = 1 - Math.max(0, r.spr) / r.spr0;
         r.h = Math.sin(Math.PI * p) * 55;
-        r.x -= 560 * dt;
+        r.x -= 400 * dt;
         r.speed = 0;
         r.kx = 0;
         if (r.x < -BACK) r.x = -BACK;
@@ -569,6 +552,14 @@ export function update(dt) {
         // 발판마다 주자당 한 번만 작동(sh 비트). 풍선이 있으면 한 번 떠서 넘어감
         if (!(r.sh & 1 << si) && r.d >= sp.d0 && r.d <= sp.d1 && Math.abs(r.x - (sp.x - (r.d - (sp.d0 + sp.d1) / 2) * sp.s)) < 18) {
           r.sh |= 1 << si;
+          // 바퀴 달린 탈것(오토바이·전동 킥보드·카트·자전거·킥보드·휠체어)은 발판에 부서지고, 주자는 튕기지 않고 그대로 달림
+          if (r.veh && ['moto', 'ekick', 'cart', 'bike', 'kick', 'wheel'].includes(r.veh.k)) {
+            G.fx.push({ x: r.x, d: r.d, t: 0, s: '와장창!', b: 1, ri: r.i });
+            r.veh = null;
+            sp.t = .4;
+            sfx('boing');
+            break;
+          }
           if (r.balloon > 0 && !r.balloonUsed) {
             r.balloonUsed = true;
             r.hop0 = r.hop = .24;
@@ -627,8 +618,7 @@ export function update(dt) {
         r.veh.t -= dt;
         if (r.veh.t <= 0) r.veh = null;
       }
-      // 고무장화·풍선 효과 시간 감소
-      if (r.boots > 0) r.boots = Math.max(0, r.boots - dt);
+      // 풍선 효과 시간 감소(고무장화는 경기 끝까지 유지)
       if (r.balloon > 0) r.balloon = Math.max(0, r.balloon - dt);
       // 빈손·탈것 없음·기절 아님이면 상자를 집음. 상자는 6초 뒤 다시 나옴
       if (!r.ghost && !r.item && !r.veh && r.stun <= 0) for (const b of G.boxes) if (b.t <= 0 && Math.abs(b.x - r.x) < 20 && Math.abs(b.d - r.d) < 20) {
@@ -648,7 +638,7 @@ export function update(dt) {
           pool = ITEMS.filter(i => i.k !== 'taxi'),
           weights = pool.map(i => ({
             i,
-            w: back ? ['jet','moto','cart','ekick','portal','lightning','telekinesis','boots','flag','taxi'].includes(i.k) ? 2.2 : .75 : ['bubble','boots','coffee','jump','bike','kick'].includes(i.k) ? 1.8 : .8
+            w: back ? ['jet','moto','cart','ekick','portal','lightning','thunder','telekinesis','boots','taxi'].includes(i.k) ? 2.2 : .75 : ['bubble','boots','jump','bike','kick'].includes(i.k) ? 1.8 : .8
           }));
         // 꼴찌는 역전 택시 후보(가중치 2.4)가 추가로 들어감
         if (last) weights.push({ i: ITEMS.find(i => i.k === 'taxi'), w: 2.4 });

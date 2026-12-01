@@ -15,6 +15,8 @@ export function record() {
       s: G.banner.s,
       t: G.banner.t
     } : null,
+    // 번개·낙뢰 알림
+    nt: G.notes && G.notes.length ? G.notes.map(n => ({ ...n })) : null,
     // 주자별 상태 복사(그리기·판정에 필요한 값만)
     r: G.racers.map(r => ({
       i: r.i,
@@ -35,8 +37,8 @@ export function record() {
       item: r.item ? {
         k: r.item.k
       } : null,
-      // 아이템전 전용 값(방패·점프화·번개·떠 있음·뜀)은 아이템전일 때만 기록
-      ...(G.mode === 'item' ? { shield: r.shield, jumpBoots: r.jumpBoots, zap: r.zap, float: r.float, hop: r.hop } : {}),
+      // 아이템전 전용 값(방패·점프화·번개·떠 있음·뜀·장화)은 아이템전일 때만 기록
+      ...(G.mode === 'item' ? { shield: r.shield, jumpBoots: r.jumpBoots, zap: r.zap, float: r.float, hop: r.hop, boots: r.boots } : {}),
       fin: r.fin,
       rank: r.rank,
       cur: r.cur,
@@ -132,6 +134,7 @@ export function applyFrame(f) {
   G.camX = f.camX;
   G.clock = f.clock;
   G.banner = f.bn;
+  G.notes = f.nt || [];
 }
 // 리플레이 시작: 실제 경기 상태를 G.bk에 보관해 두고 처음부터 재생
 export function startReplay() {
@@ -148,7 +151,8 @@ export function startReplay() {
     fx: G.fx,
     camX: G.camX,
     clock: G.clock,
-    banner: G.banner
+    banner: G.banner,
+    notes: G.notes
   };
   G.state = 'replay';
   G.rp = G.frames.length ? Math.min(0, G.frames[0].t) : 0;
@@ -169,7 +173,8 @@ export function endReplay(keepRec) {
     fx: G.fx,
     camX: G.camX,
     clock: G.clock,
-    banner: G.banner
+    banner: G.banner,
+    notes: G.notes
   } = G.bk);
   G.state = 'podium';
   G.pt = 0;
