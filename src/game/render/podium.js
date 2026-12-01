@@ -360,10 +360,31 @@ function cheerCrowd() {
     skip = new Set([G.fin[0], G.fin[1], G.fin[2], G.fin[G.n - 1], G.want === 'nth' && N > 3 ? G.fin[N - 1] : null]),
     list = G.fin.filter((r) => r && !skip.has(r));
   if (!list.length) return;
-  // 자리: 꼴찌(왼쪽)와 N등(오른쪽) 사이에서 1위 바로 뒤(가운데 ±80)는 비우고 고르게. 10명이 넘으면 두 줄
-  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, gap = 80, segL = G.W / 2 - gap - x0, len = segL + (x1 - G.W / 2 - gap),
+  // 자리: 꼴찌(왼쪽)와 N등(오른쪽) 사이에서 1위 바로 뒤(가운데 ±80)와 2·3위 사람 뒤(±m)는 비우고 남은 빈 구간에 고르게. 10명이 넘으면 두 줄
+  // 한 줄에 한 사람당 16px도 안 남으면(좁은 모바일 화면) 2·3위 쪽 비우는 폭 m을 줄여 자리를 만듦
+  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, dx = Math.min(150, G.W * .23),
     rows = list.length > 10 ? 2 : 1, per = Math.ceil(list.length / rows);
-  const at = (u) => (u * len < segL ? x0 + u * len : G.W / 2 + gap + u * len - segL);
+  let segs = [], len = 0;
+  for (let m = 50; m >= 0; m -= 10) {
+    segs = [];
+    let a = x0;
+    for (const [h0, h1] of [[G.W / 2 - dx - m, G.W / 2 - dx + m], [G.W / 2 - 80, G.W / 2 + 80], [G.W / 2 + dx - m, G.W / 2 + dx + m]]) {
+      if (Math.min(h0, x1) - a > 8) segs.push([a, Math.min(h0, x1)]);
+      a = Math.max(a, h1);
+    }
+    if (x1 - a > 8) segs.push([a, x1]);
+    len = segs.reduce((t, s) => t + s[1] - s[0], 0);
+    if (len >= per * 16) break;
+  }
+  // 0~1 비율을 빈 구간들을 이어 붙인 길이 위의 x로 바꿈
+  const at = (u) => {
+    let d = u * len;
+    for (const [s0, s1] of segs) {
+      if (d <= s1 - s0) return s0 + d;
+      d -= s1 - s0;
+    }
+    return x1;
+  };
   const spots = list.map((r, k) => {
     const row = Math.floor(k / per), j = k - row * per, m = Math.min(per, list.length - row * per);
     return { r, row, x: at((j + (row ? .9 : .5)) / (m + (row ? .4 : 0))), k };
@@ -375,7 +396,8 @@ function cheerCrowd() {
       x = lerp(from, sp.x, 1 - Math.pow(1 - a, 2));
     G.ctx.save();
     G.ctx.translate(x, y);
-    G.ctx.scale(sc, sc);
+    // 가운데보다 오른쪽(3위 쪽) 사람은 왼쪽(시상대 쪽)을 바라봄
+    G.ctx.scale(sp.x > G.W / 2 ? -sc : sc, sc);
     // 걸어오는 동안은 걷기, 도착하면 박자가 서로 다른 환호
     drawPerson(0, 0, sp.r, a < 1 ? { run: true, ph: G.pt * 14 } : { cheer: true, ph: G.pt * 8 + sp.k * 1.7 });
     G.ctx.restore();
@@ -390,9 +412,11 @@ function pressCams() {
   for (let k = 0; k < CAMS; k++) {
     const a = G.pt - t0 - k * .18;
     if (a <= 0) continue;
-    const s = bounceOut(Math.min(1, a / .45)),
-      x = G.W * (.08 + .84 * (k + .5) / CAMS) + (hsh(k * 3.1) - .5) * 30,
-      y = 92 + hsh(k * 7.3) * 46 + (k % 2 ? 18 : 0),
+    // 가운데(1위 위) 카메라는 1위 말풍선과 겹치지 않게 '시상식' 글자 바로 아래에
+    const mid = k === CAMS >> 1,
+      s = bounceOut(Math.min(1, a / .45)),
+      x = mid ? G.W / 2 : G.W * (.08 + .84 * (k + .5) / CAMS) + (hsh(k * 3.1) - .5) * 30,
+      y = mid ? 80 : 92 + hsh(k * 7.3) * 46 + (k % 2 ? 18 : 0),
       tilt = (hsh(k * 5.7) - .5) * .5;
     c.save();
     c.translate(x, y);
