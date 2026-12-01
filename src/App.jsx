@@ -389,6 +389,7 @@ function DressModal({ v, game, i, setI, onClose }) {
                   disabled={used.includes(col.toLowerCase())} title={used.includes(col.toLowerCase()) ? '다른 참가자가 쓰는 색' : undefined} onClick={() => set({ color: col }, 'acc')} />
               ))}
             </div>
+            {used.length > 0 && <p className="dress-legend">흐린 색은 다른 참가자가 쓰는 색이에요.</p>}
             <hr className="sep" />
             <div className="acc">
               <span className="label">장신구 · {ICON[sel.t]} {sel.t}</span>
@@ -408,6 +409,7 @@ function DressModal({ v, game, i, setI, onClose }) {
                   ))}
                 </div>
               )}
+              {ck && !con && <p className="dress-legend">착용하면 색을 고를 수 있어요.</p>}
             </div>
           </div>
           {/* 맨 아래: 이벤트 미리보기가 있으면 그 설명, 없으면 종류 설명 */}
