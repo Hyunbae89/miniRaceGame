@@ -151,7 +151,7 @@ export function drawPodium() {
   // 바닥 띠
   G.ctx.fillStyle = '#3b2f3f';
   G.ctx.fillRect(0, 360, G.W, G.H - 360);
-  // 시상대 뒤 응원단(시상대보다 먼저 그려 대 뒤에 서 있게)
+  // 응원단(시상대 아래 바닥, 모바일 뒷줄은 시상대보다 먼저 그려 대 뒤에 가려지게)
   cheerCrowd();
   // 제목 '시상식'
   G.ctx.textAlign = 'center';
@@ -352,7 +352,7 @@ export function drawPodium() {
   // 결과에서 고른 사람 강조(마지막에 그려 위에 보이게)
   podiumFocusMark();
 }
-// 응원단: 4명 이상일 때 시상대(1·2·3위)·꼴찌·N등 원함 대상이 아닌 사람들이 시상대 뒤 한 단 높은 자리에 작게(앞줄 0.62배, 뒷줄 0.52배) 늘어서 응원.
+// 응원단: 4명 이상일 때 시상대(1·2·3위)·꼴찌·N등 원함 대상이 아닌 사람들이 시상대 아래 바닥에 작게(앞줄 0.7배, 뒷줄 0.6배) 늘어서 응원.
 // 처음 1.5초 동안 가까운 쪽 옆에서 걸어 들어옴. 이름표는 생략
 function cheerCrowd() {
   if (G.n < 4) return;
@@ -360,37 +360,17 @@ function cheerCrowd() {
     skip = new Set([G.fin[0], G.fin[1], G.fin[2], G.fin[G.n - 1], G.want === 'nth' && N > 3 ? G.fin[N - 1] : null]),
     list = G.fin.filter((r) => r && !skip.has(r));
   if (!list.length) return;
-  // 자리: 꼴찌(왼쪽)와 N등(오른쪽) 사이에서 1위 바로 뒤(가운데 ±80)와 2·3위 사람 뒤(±m)는 비우고 남은 빈 구간에 고르게. 10명이 넘으면 두 줄
-  // 한 줄에 한 사람당 16px도 안 남으면(좁은 모바일 화면) 2·3위 쪽 비우는 폭 m을 줄여 자리를 만듦
-  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, dx = Math.min(150, G.W * .23),
-    rows = list.length > 10 ? 2 : 1, per = Math.ceil(list.length / rows);
-  let segs = [], len = 0;
-  for (let m = 50; m >= 0; m -= 10) {
-    segs = [];
-    let a = x0;
-    for (const [h0, h1] of [[G.W / 2 - dx - m, G.W / 2 - dx + m], [G.W / 2 - 80, G.W / 2 + 80], [G.W / 2 + dx - m, G.W / 2 + dx + m]]) {
-      if (Math.min(h0, x1) - a > 8) segs.push([a, Math.min(h0, x1)]);
-      a = Math.max(a, h1);
-    }
-    if (x1 - a > 8) segs.push([a, x1]);
-    len = segs.reduce((t, s) => t + s[1] - s[0], 0);
-    if (len >= per * 16) break;
-  }
-  // 0~1 비율을 빈 구간들을 이어 붙인 길이 위의 x로 바꿈
-  const at = (u) => {
-    let d = u * len;
-    for (const [s0, s1] of segs) {
-      if (d <= s1 - s0) return s0 + d;
-      d -= s1 - s0;
-    }
-    return x1;
-  };
+  // 자리: 시상대 아래 바닥 띠에서 꼴찌(왼쪽)와 N등(오른쪽) 사이에 고르게(시상대·이름표·말풍선과 안 겹침).
+  // 한 줄에 36px 간격으로 다 못 서면(좁은 모바일) 두 줄: 뒷줄은 조금 위·작게
+  const x0 = lastX() + 60, x1 = G.W - lastX() - 60, cap = Math.max(1, Math.floor((x1 - x0) / 36)),
+    rows = list.length > cap ? 2 : 1, per = Math.ceil(list.length / rows);
+  const at = (u) => lerp(x0, x1, u);
   const spots = list.map((r, k) => {
     const row = Math.floor(k / per), j = k - row * per, m = Math.min(per, list.length - row * per);
     return { r, row, x: at((j + (row ? .9 : .5)) / (m + (row ? .4 : 0))), k };
   }).sort((a, b) => b.row - a.row);
   for (const sp of spots) {
-    const sc = sp.row ? .52 : .62, y = sp.row ? 246 : 264,
+    const sc = sp.row ? .6 : .7, y = sp.row ? 388 : 404,
       a = Math.min(1, Math.max(0, (G.pt - sp.k * .06) / 1.5)),
       from = sp.x < G.W / 2 ? -30 : G.W + 30,
       x = lerp(from, sp.x, 1 - Math.pow(1 - a, 2));
