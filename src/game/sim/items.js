@@ -7,6 +7,11 @@ import { R } from "../util.js";
 function hitBubble(r, attacker, item) {
   G.fx.push({ x: r.x, d: r.d, t: 0, s: attacker.name + '의 ' + item + '!', b: 1, ri: r.i });
 }
+// 번개·낙뢰 알림: 미니맵 아래에 '시전자 ⚡번개 → 맞은 사람들'을 3초 띄움(최근 3개까지, 4명 넘으면 '외 N명')
+function note(r, it, hit) {
+  const ns = hit.map(o => o.name), who = ns.length ? ns.slice(0, 4).join('·') + (ns.length > 4 ? ` 외 ${ns.length - 4}명` : '') : '빗나감';
+  G.notes = [...(G.notes || []).slice(-2), { s: `${r.name} ${it.e}${it.n} → ${who}`, t: 3 }];
+}
 // 방패가 있으면 한 번 막고 '퐁!'을 말한 뒤 true를 돌려줌
 function shieldHit(r) {
   if (!(r.shield > 0 && r.shieldHits > 0)) return false;
@@ -79,28 +84,30 @@ export function useItem(r) {
     r.item = null;
     say(r, '가볍게 점프!');
   } else if (k === 'lightning') {
-    // 번개: 나보다 앞선 주자 전원이 1초 동안 감전(zap, 속도 .55배, 맞는 순간 하늘에서 번개가 내리꽂힘). 방패는 막음
+    // 번개: 나보다 앞선 주자 전원이 1초 동안 감전(zap, 속도 .55배, 맞는 순간 하늘에서 번개가 내리꽂힘). 방패는 막음. 맞은 사람 머리 위엔 '번개!'만
+    const hit = [];
     for (const o of G.racers) if (o !== r && !o.fin && !o.ghost && o.x > r.x) {
-      if (!shieldHit(o)) { o.zap = 1; hitBubble(o, r, '번개'); }
+      if (!shieldHit(o)) { o.zap = 1; say(o, '번개!'); hit.push(o); }
     }
+    note(r, it, hit);
     r.item = null;
-    say(r, '번쩍!');
   } else if (k === 'thunder') {
     // 낙뢰: 1등(아직 안 들어온 주자 중 맨 앞) 한 명만 1.5초 기절(내리꽂는 번개 그림은 zap으로). 내가 1등이면 헛방. 방패는 막음
-    let v = null;
+    let v = null, hit = [];
     for (const o of G.racers) if (!o.fin && !o.ghost && (!v || o.x > v.x)) v = o;
     if (v && v !== r) {
       if (!shieldHit(v)) {
+        hit = [v];
         v.stun = 1.5;
         v.zap = 1;
         v.speed = 0;
         v.jt = -1;
         v.h = 0;
         v.pull = null;
-        hitBubble(v, r, '낙뢰');
+        say(v, '낙뢰!');
       }
-      say(r, '1등 조심해!');
-    } else say(r, '내가 1등인데?');
+    }
+    note(r, it, hit);
     r.item = null;
   } else if (k === 'boots') {
     // 고무장화: 경기 끝날 때까지 신음(진흙 .85배·물웅덩이 .9배로 덜 느려짐, 발밑이 반짝임)

@@ -58,6 +58,8 @@ export function loop(ts) {
   }
   // 순위 배너(1~3위 발표)의 남은 시간 감소
   if (G.banner) G.banner.t -= dt;
+  // 번개·낙뢰 알림의 남은 시간 감소
+  if (G.notes && G.notes.length) G.notes = G.notes.filter(n => (n.t -= dt) > 0);
   // 카운트다운 3초: 0이 되면 휘슬과 함께 레이스 시작
   if (G.state === 'count') {
     // 카운트다운 소리: 3·2·1마다 나무 '톡'(3은 start에서), 출발 순간 '딱!'
