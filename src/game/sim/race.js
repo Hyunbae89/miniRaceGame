@@ -375,8 +375,8 @@ export function update(dt) {
       let m = r.mult + Math.min(gap / 450, 1) * .28 - (gap < 1 ? .08 : 0);
       // 로봇은 배터리·부스터 규칙(robot.js)이 목표 속도를 정함
       if (r.age === 'r') m = robotStep(r, dt, gap);
-      // 어린이는 막판(결승선 70% 이후) 조금 느려짐
-      if (r.age === 'c' && r.x > TRACK * .7) m *= .97;
+      // 어린이는 막판(결승선 70% 이후) 조금 느려짐(일반전 .985, 아이템전 .97)
+      if (r.age === 'c' && r.x > TRACK * .7) m *= G.mode === 'item' ? .97 : .985;
       // 상태별 속도 배율을 곱함: 밀림·잡힘 감속, 번개 감전, 물웅덩이(장화 .9), 꼬깔, 선풍기, 쓰레기 순
       if (r.slow > 0) m *= .55;
       if (r.zap > 0) m *= .55;
