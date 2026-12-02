@@ -3,6 +3,7 @@ import { cane, hat, shoe } from "./accessories.js";
 import { evNoCane, evPose, evProp } from "./events.js";
 import { reactPose } from "./reactions.js";
 import { robotBody } from "./robot.js";
+import { drawRig, rigReady } from "./rig.js";
 import { drawVeh } from "./vehicles.js";
 import { G } from "../state.js";
 import { VR, vrand, easeIO, lerp, rr, shade } from "../util.js";
@@ -74,9 +75,9 @@ export function pose(legs, arms, o) {
   }, o || {});
 }
 // 걸음 위상 phi로 다리·팔 자세를 만듦(보폭·무릎·팔 계수는 p로 받음)
-export function gait(phi, p) {
+export function gait(phi, p, stage = G.charStage) {
   // 5단계 달리기는 무릎 들기·뒤차기 신전과 반대 팔 스윙을 키움
-  if (G.charStage >= 5) {
+  if (stage >= 5) {
     const legs = [], arms = [];
     for (let s = 0; s < 2; s++) {
       const psi = phi + s * Math.PI,
@@ -154,9 +155,16 @@ const RUN_CYCLE = {
   r: { stance: .39, reach: 12.8, base: -2.55, bob: .8, swing: 6.8, arm: 1.55 }
 };
 
-function runningBody(ph0, phi, gp, age, lean) {
-  const run = RUN_CYCLE[age] || RUN_CYCLE.a,
-    rise = run.bob * Math.cos(2 * ph0 - 2 * Math.PI * (run.stance + .5)),
+const RIG_RUN = {
+  c: { ...RUN_CYCLE.c, stance: .45, reach: 7.3, base: -1.6, swing: 4.9 },
+  a: RUN_CYCLE.a,
+  e: { ...RUN_CYCLE.e, stance: .56, reach: 5.4, base: -1.1, swing: 2.4, arm: .88 },
+  r: { ...RUN_CYCLE.r, reach: 8.1, base: -1.6, swing: 4.4, arm: 1.12 },
+  rev: { ...RUN_CYCLE.r, stance: .56, reach: 4.4, base: -.1, bob: .31, swing: 2.7, arm: .92 }
+};
+
+function runningBody(ph0, phi, gp, age, lean, run = RUN_CYCLE[age] || RUN_CYCLE.a) {
+  const rise = run.bob * Math.cos(2 * ph0 - 2 * Math.PI * (run.stance + .5)),
     armWave = Math.cos(phi - 2 * Math.PI * run.stance * .1),
     bend = age === 'r' ? 1.06 : .94;
   return pose([], [armWave, -armWave].map(swing => ({
@@ -464,7 +472,9 @@ export function drawPerson(px, py, r, o) {
     knee: ap.knee,
     arm: ap.arm * q.arm * (o.sprint ? 1.15 : 1)
   };
-  const stage = G.charStage || 3,
+  const rig = G.rigChars && rigReady(),
+    run = rig ? RIG_RUN[r.foot === 'rev' && r.age === 'r' ? 'rev' : r.age] || RIG_RUN.a : undefined,
+    stage = rig ? 8 : G.charStage || 3,
     motion = stage >= 8 && !v,
     lean0 = (stage >= 6 && r.age !== 'r' ? (ch ? .12 : el ? .32 : .23) : ap.lean) * q.lean * (o.sprint ? 1.4 : 1);
   // 로봇 여부와 걸음 위상(ph)을 계산
@@ -702,7 +712,7 @@ export function drawPerson(px, py, r, o) {
     kind = 'jump';
     // 높이에 따라 달리기 자세에서 공중 자세로 서서히 바꿈(30까지)
     const a = Math.min(1, h / 30);
-    P = mixPose(gait(phi, gp), pose([{
+    P = mixPose(gait(phi, gp, stage), pose([{
       t: .75,
       k: 1.9
     }, {
@@ -738,7 +748,7 @@ export function drawPerson(px, py, r, o) {
       // 점프 높이에 따라 접었던 다리를 펴서 착지를 준비함
       const air = Math.min(1, h / 18),
         tuck = ch ? 1.26 : el ? .72 : 1.04;
-      const start = robo ? gait(phi, gp) : runPose(phi, gp, el, ap.bob);
+      const start = robo ? gait(phi, gp, stage) : runPose(phi, gp, el, ap.bob);
       start.lean = lean0;
       start.lift = 0;
       P = mixPose(start, pose([
@@ -753,11 +763,11 @@ export function drawPerson(px, py, r, o) {
     kind = ride ? 'ride' : 'run';
     smoothRun = canGround;
     // 달리기: 걸음 자세. 탈것에 타면 앉은 자세로 바꿈
-    P = smoothRun ? runningBody(ph0, phi, gp, r.age, robo ? lean0 + .22 : lean0) : gait(phi, ride ? {
+    P = smoothRun ? runningBody(ph0, phi, gp, r.age, robo ? lean0 + .22 : lean0, run) : gait(phi, ride ? {
       stride: .6,
       knee: .8,
       arm: .2
-    } : gp);
+    } : gp, stage);
     if (motion && !smoothRun && !robo) P = runPose(phi, gp, el, ap.bob);
     if (ride) {
       P.arms = [{
@@ -926,7 +936,7 @@ export function drawPerson(px, py, r, o) {
   an.bv += (160 * (-lv * .02 - an.bag) - 9 * an.bv) * sdt;
   an.bag += an.bv * sdt;
   // 캐릭터 크기 배율(어린이는 작게)
-  const sc = 1.15 * (ch ? .82 : 1);
+  const sc = 1.15 * (ch && !rig ? .82 : 1);
   // 속도선: 질주 중 몸 뒤로
   if (o.sprint && o.run && !seat) {
     G.ctx.strokeStyle = 'rgba(255,255,255,.85)';
@@ -956,6 +966,13 @@ export function drawPerson(px, py, r, o) {
     cart: 6,
     wheel: 5
   }[v] || 0));
+  let feet = [],
+    hand = [0, 0];
+  if (rig) {
+    const hasCane = el && !v && !o.sad && !o.cheer && r.cane !== 'none' && !(o.ev && evNoCane(o.ev.id, o.ev.q));
+    feet = drawRig(P, r, o, { kind, grounded, smoothRun, ph0, phi, gp, run, runFootX, now, f, hair, scale: sc,
+      cane: hasCane ? r.cane || 'wood' : '', blending: blending ? easeIO(an.w) : null });
+  }
   G.ctx.translate(0, -P.lift);
   G.ctx.rotate(P.rot);
   // 6단계 기울기는 허리가 아니라 발목을 축으로 몸 전체에 적용
@@ -966,10 +983,8 @@ export function drawPerson(px, py, r, o) {
   }
   G.ctx.scale(P.sx, P.sy);
   // 발 위치와 손 위치를 기록해 두었다가 흙먼지·지팡이에 씀
-  let feet = [],
-    hand = [0, 0];
   // 몸 그리기: 로봇은 robot.js, 사람은 아래 블록
-  if (robo) robotBody(P, r, o, f, now);else {
+  if (!rig && robo) robotBody(P, r, o, f, now);else if (!rig) {
     // 다리: 뒤쪽은 한 톤 어둡게
     for (let s = 0; s < 2; s++) {
       const lg = P.legs[s],
@@ -1121,15 +1136,15 @@ export function drawPerson(px, py, r, o) {
     G.ctx.restore();
   }
   // 어르신 지팡이(걸어갈 때만): 앞손에서 땅까지
-  const motionCane = el && (grounded || (motion && kind === 'jump')) &&
+  const motionCane = !rig && el && (grounded || (motion && kind === 'jump')) &&
     !o.cheer && (!o.win || r.cane) && !(o.ev && evNoCane(o.ev.id, o.ev.q));
-  if (!motionCane && el && o.win && !v && r.cane && !(o.ev && evNoCane(o.ev.id, o.ev.q))) {
+  if (!rig && !motionCane && el && o.win && !v && r.cane && !(o.ev && evNoCane(o.ev.id, o.ev.q))) {
     const a = P.lean,
       hx = hand[0] * Math.cos(a) - (hand[1] + 14) * Math.sin(a),
       hy = hand[0] * Math.sin(a) + (hand[1] + 14) * Math.cos(a) - 14,
       sway = Math.sin(now * 7.5) * 2.4;
     cane(r.cane, r.caneC, hx, hy, hx + 7 + sway, -61 + sway * .45);
-  } else if (!motionCane && el && !v && !o.sad && !o.cheer && !o.win && !(o.ev && evNoCane(o.ev.id, o.ev.q))) {
+  } else if (!rig && !motionCane && el && !v && !o.sad && !o.cheer && !o.win && !(o.ev && evNoCane(o.ev.id, o.ev.q))) {
     const a = P.lean,
       hx = hand[0] * Math.cos(a) - (hand[1] + 14) * Math.sin(a),
       hy = hand[0] * Math.sin(a) + (hand[1] + 14) * Math.cos(a) - 14;
@@ -1174,7 +1189,7 @@ export function drawPerson(px, py, r, o) {
       // 8단계는 걸음 주기가 시작되는 순간에 앞발을 디딤
       const cs = Math.cos(phi + s * Math.PI + (motion ? Math.PI / 2 : 0));
       if (an.prevCos[s] > 0 && cs <= 0 && G.dust.length < 300) for (let k = 0; k < 3; k++) G.dust.push({
-        x: o.wx + feet[s][0] * sc,
+        x: o.wx + feet[s][0] * sc * (rig && o.flip ? -1 : 1),
         d: o.wd,
         y: 0,
         vx: -VR(20, 70),
