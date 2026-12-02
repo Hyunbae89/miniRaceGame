@@ -101,6 +101,7 @@ export function shoe(k, col, kx, ky, ex, ey, a, back) {
 }
 // 어르신 지팡이: 앞손(hx,hy)에서 땅(gx,gy)까지. 손잡이 고리는 사람 쪽(-x)
 export function cane(k, col, hx, hy, gx, gy) {
+  if (k === 'none') return; // 검수판에서 기본 지팡이까지 숨길 때
   const c = G.ctx,
     dx = gx - hx,
     dy = gy - hy,

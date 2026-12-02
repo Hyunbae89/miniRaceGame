@@ -33,7 +33,8 @@ const feed = (s) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i);
 const val = (x) => typeof x === 'number' ? (Number.isFinite(x) ? x.toFixed(4) : (bad ??= 'NaN/Infinity', 'NaN')) : typeof x === 'string' ? x : typeof x === 'object' && x && x.__id ? '#' + x.__id : typeof x;
 let nextId = 0;
 function makeCtx(id) {
-  const state = {};
+  const state = { globalAlpha: 1 };
+  const alphas = [];
   const grad = () => ({ addColorStop: (o, c) => feed('stop' + val(o) + c) });
   return new Proxy(state, {
     get(t, k) {
@@ -42,7 +43,11 @@ function makeCtx(id) {
       if (k === 'createLinearGradient' || k === 'createRadialGradient') return (...a) => { feed(id + String(k) + a.map(val).join(',')); return grad(); };
       if (k === 'getImageData') return (x, y, w, hh) => ({ data: new Uint8ClampedArray(Math.max(4, w * hh * 4)) });
       if (typeof k === 'symbol') return undefined;
-      return (...a) => { calls++; feed(id + String(k) + '(' + a.map(val).join(',') + ')'); };
+      return (...a) => {
+        if (k === 'save') alphas.push(t.globalAlpha);
+        if (k === 'restore' && alphas.length) t.globalAlpha = alphas.pop();
+        calls++; feed(id + String(k) + '(' + a.map(val).join(',') + ')');
+      };
     },
     set(t, k, v) { t[k] = v; feed(id + String(k) + '=' + val(v)); return true; },
     has(t, k) { return k in t; },
@@ -64,7 +69,8 @@ let raf = null;
 // 가짜 MediaRecorder: 녹화 시작·끝 시각(가상 시간 T)을 기록해 녹화 범위를 검사
 let recLog = null;
 globalThis.MediaRecorder = class { static isTypeSupported(t) { return t === 'video/webm'; } constructor() { this.state = 'inactive'; } start() { this.state = 'recording'; recLog = { start: T }; } stop() { this.state = 'inactive'; recLog.end = T; this.ondataavailable?.({ data: new Blob(['x']) }); this.onstop?.(); } };
-globalThis.window = { innerWidth: 1200, MediaRecorder: globalThis.MediaRecorder };
+// 그리기 시나리오가 이미지 로딩 대기 없이 리깅 렌더러를 실행하게 함.
+globalThis.window = { innerWidth: 1200, MediaRecorder: globalThis.MediaRecorder, Image: class { complete = true; naturalWidth = 512; } };
 globalThis.document = { createElement: () => makeCanvas() };
 globalThis.requestAnimationFrame = (cb) => { raf = cb; return 1; };
 globalThis.cancelAnimationFrame = () => {};

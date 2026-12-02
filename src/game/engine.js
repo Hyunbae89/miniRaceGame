@@ -272,6 +272,7 @@ export function setCfg(i, p) {
 // 게임 한 개 생성: 전역 상태 G를 초기화하고 캔버스 입력을 등록한 뒤 조작 API 객체를 돌려줌
 export function createGame(cv, ui) {
   for (const k of Object.keys(G)) delete G[k];
+  G.rigChars = true;
   G.cv = cv;
   G.ui = ui;
   G.ctx = G.cv.getContext('2d');
