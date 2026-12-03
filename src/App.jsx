@@ -95,9 +95,10 @@ function Switch({ label, on, onText = '켜짐', offText = '꺼짐', onChange }) 
 const PLACES = [['city', '🏙️ 서울 도심'], ['trad', '🏯 전통 마을'], ['busan', '🌊 부산 바다'], ['hangang', '🌉 한강 공원'], ['stone', '🦕 쥬라기섬']];
 
 // 최종 순위 표의 한 줄(등수·색 점·이름·시간 차). onPick이 있으면 눌러서 시상식에서 그 사람을 보여 줌
-function Row({ pos, color, name, right, gap, hl, onPick }) {
+function Row({ pos, color, name, right, gap, hl, onPick, onHover }) {
   return (
-    <li className={hl} title={hl === 'hl-nth' ? '결과 산출로 고른 등수' : '누르면 시상식에서 이 사람을 보여 줘요'} onClick={onPick} role={onPick ? 'button' : undefined} tabIndex={onPick ? 0 : undefined} onKeyDown={onPick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } } : undefined}>
+    <li className={hl} title={hl === 'hl-nth' ? '결과 산출로 고른 등수' : '누르면 시상식에서 이 사람을 보여 줘요'} onClick={onPick}
+      onPointerEnter={onHover && ((e) => { if (e.pointerType === 'mouse') onHover(true); })} onPointerLeave={onHover && (() => onHover(false))} role={onPick ? 'button' : undefined} tabIndex={onPick ? 0 : undefined} onKeyDown={onPick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(); } } : undefined}>
       <span className="pos">{pos}</span>
       <span className="dot" style={{ background: color }} />
       <span>{name}</span>
@@ -534,7 +535,7 @@ function RaceBar({ v, game, onStop, onNew }) {
 }
 
 // 최종 순위 표: 1위와의 시간 차, 결과 복사, 강조 줄 계산
-function Result({ r, onPick }) {
+function Result({ r, onPick, onHover, ov, onClose }) {
   const best = parseFloat(r.rank[0].right);
   const [copy, setCopy] = useState(null);
   useEffect(() => { if (!copy) return; const t = setTimeout(() => setCopy(null), 2000); return () => clearTimeout(t); }, [copy]);
@@ -549,7 +550,7 @@ function Result({ r, onPick }) {
   };
   // 결과 화면: 머리(복사 버튼), 베팅 문구, 순위 목록
   return (
-    <section id="result" aria-live="polite">
+    <section id="result" className={ov ? 'ov ' + ov : undefined} aria-live="polite" onClick={onClose}>
       <div className="result-head">
         <h2>최종 순위</h2>
         <button type="button" className="copy-btn" onClick={copyResult}>
@@ -567,7 +568,7 @@ function Result({ r, onPick }) {
             : r.want === 'nth'
               ? (i === r.wantN - 1 ? 'hl-nth' : undefined)
               : (i < 3 ? `hl-${i + 1}` : undefined);
-          return <Row key={i} {...x} gap={gap} hl={hl} onPick={onPick && (() => onPick(i + 1))} />;
+          return <Row key={i} {...x} gap={gap} hl={hl} onPick={onPick && (() => onPick(i + 1))} onHover={onHover && ((on) => onHover(on ? i + 1 : 0))} />;
         })}
       </ol>
     </section>
@@ -700,10 +701,27 @@ export default function App() {
   // 효과음 켜짐 여부(켜져 있으면 준비 화면에 소리 주의 안내)
   const [snd, setSnd] = useState(soundOn);
   const [stopping, setStopping] = useState(false);
+  // 시상식 순위표를 캔버스 위에 겹칠 수 있는 넓은 화면인지, 겹친 순위표가 펼쳐져 있는지(캔버스를 누르면 접힘)
+  const [wide, setWide] = useState(() => matchMedia('(min-width:721px)').matches);
+  const [panel, setPanel] = useState(true);
+  useEffect(() => { const m = matchMedia('(min-width:721px)'), f = () => setWide(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   const game = () => gameRef.current;
   // 시작 전(idle)에는 설정 + 미리보기 캔버스, 시작하면 캔버스와 레이스 조작만
   const setup = !v || v.state === 'idle';
 
+  // 시상식: 넓은 화면은 최종 순위를 캔버스 오른쪽에 겹치고(그동안 시상식 그림은 왼쪽으로),
+  // 휴대폰은 결과산출 조명이 끝나면 캔버스 가운데에 겹침
+  const pod = !!v && v.state === 'podium', ov = pod && wide;
+  const [spotDone, setSpotDone] = useState(false);
+  useEffect(() => {
+    setSpotDone(false);
+    if (!pod || wide) return;
+    const t = setInterval(() => { if (game()?.podiumDone()) { setSpotDone(true); clearInterval(t); } }, 300);
+    return () => clearInterval(t);
+  }, [pod, wide]);
+  useEffect(() => { game()?.setPodiumPanel(ov && panel); }, [ov, panel]);
+  // 새 결과가 나오면 순위표를 다시 펼침
+  useEffect(() => { setPanel(true); }, [v?.result]);
   // 처음 붙을 때 게임 엔진을 만들고, 떨어질 때 정리함
   // 첫 누름 때 소리를 미리 켜 두어 첫 카운트다운부터 소리가 나게
   useEffect(() => { window.addEventListener('pointerdown', unlock, { once: true }); }, []);
@@ -784,11 +802,16 @@ export default function App() {
       {v && !setup && <RaceBar v={v} game={game} onStop={openStop} onNew={newRound} />}
       {/* 캔버스 영역: 준비 때는 시작 버튼을 겹쳐 보여 줌 */}
       <div className={'stage' + (v && v.locked ? ' racing' : '') + (v && v.manual ? ' grabbing' : '')}>
-        <canvas ref={canvasRef} id="cv" width="960" height="420" aria-label="레이스 화면" />
+        <canvas ref={canvasRef} id="cv" width="960" height="420" aria-label="레이스 화면" onClick={() => { if (ov) setPanel(false); else if (pod && spotDone) setPanel((p) => !p); }} />
         {v && setup && <button type="button" className="stage-start" onClick={onStart}>▶ 시작</button>}
+        {/* 결과 표: 시상식에선 캔버스 위에 겹침(넓은 화면 오른쪽, 휴대폰은 조명이 끝난 뒤 가운데. 휴대폰은 표를 누르면 접힘).
+            줄을 가리키면 시상식에서 그 사람에게 외곽선, 누르면 3초 강조. 리플레이 중엔 캔버스 아래 */}
+        {v && v.result && (!pod || panel && (wide || spotDone)) && <Result r={v.result} ov={pod ? (wide ? 'side' : 'mid') : ''}
+          onClose={pod && !wide ? () => setPanel(false) : undefined}
+          onHover={ov ? (k) => game().podiumHover(k) : undefined}
+          onPick={(k) => { game().podiumFocus(k); if (!ov) canvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />}
+        {pod && !panel && (wide || spotDone) && <button type="button" className="res-open" onClick={() => setPanel(true)}>🏆 순위</button>}
       </div>
-      {/* 결과 표: 누르면 시상대에서 그 사람을 강조하고 화면을 캔버스로 옮김 */}
-      {v && v.result && <Result r={v.result} onPick={(k) => { game().podiumFocus(k); canvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} />}
       {/* 떠 있는 창들: 가이드, 꾸미기, 경기 중단 확인 */}
       {guide && <Guide onClose={() => setGuide(false)} />}
       {dressOpen && <DressModal v={v} game={game} i={dressing} setI={setDressing} onClose={onDressClose} />}

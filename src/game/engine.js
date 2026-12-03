@@ -438,6 +438,16 @@ export function createGame(cv, ui) {
     podiumFocus: rank => {
       if (G.state === 'podium') G.podFocus = { rank, t: G.pt };
     },
+    // 최종 순위에서 가리키는 사람(0이면 없음): 시상식에서 외곽선·화살표로 표시
+    podiumHover: rank => {
+      G.podHover = rank;
+    },
+    // 최종 순위표가 캔버스 오른쪽을 덮고 있는지: 덮는 동안 시상식 그림을 왼쪽으로 옮김
+    setPodiumPanel: on => {
+      G.podPanel = on;
+    },
+    // 시상식의 결과산출 조명(동그란 강조)이 끝났는지
+    podiumDone: () => G.state === 'podium' && G.pt >= podiumEnd() - 2,
     // N등 원함의 N을 2등~꼴찌 바로 앞 범위로 제한해 저장
     setWantN: k => {
       G.wantN = Math.max(2, Math.min(G.n - 1, k));
