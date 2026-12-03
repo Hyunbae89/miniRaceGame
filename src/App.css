@@ -82,6 +82,7 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .rules .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
 .rules .seg button{padding:9px 4px;font-size:14px;text-align:center;white-space:nowrap}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rules .mob{display:none}
 .label{font-size:13px;font-weight:600}
 .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg button{background:transparent;color:var(--muted);font-weight:600;padding:6px 12px;border-radius:7px;font-size:14px}
@@ -92,28 +93,36 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .dot.on{box-shadow:0 0 0 2px var(--accent)}
 .share-pick{display:inline-flex;gap:6px;flex-wrap:wrap}
 
-/* 참가자 이름 칸: 경기 설정 아래 전체 폭. 6명까지 2열, 7명부터 3열(휴대폰 1열). 칸마다 미니 캐릭터 */
+/* 참가자 캐러셀: 가운데가 선택된 사람, 양옆 3명씩(카드 폭 = 보이는 폭의 1/7, 최대 104px). 휴대폰 세로는 양옆 2명(1/5). 끌거나 화살표·옆 카드로 넘김.
+   카드는 참가자 순서(--k)로 놓고 레인 자리(--s)만큼 옮겨 그려, 자리 섞기 때 새 자리로 미끄러짐 */
 .names-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .names-head .eyebrow{margin:0}
 .names-tools{display:flex;gap:6px}
 .names-tools button{font-size:13px;padding:6px 10px}
-.names{display:grid;gap:8px 12px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
-.name-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
-.name-cell{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 4px;min-width:0}
-.name-cell.dup{border-color:#c0392b}
+.car{display:flex;align-items:center;gap:6px}
+.car-view{flex:1;min-width:0;max-width:760px;margin:0 auto;overflow:hidden;container-type:inline-size;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:8px 0}
+.car-track{--cw:min(104px,calc(100cqw / 7));position:relative;left:50%;display:flex;transform:translateX(calc(var(--i) * var(--cw) * -1 - var(--cw) / 2 + var(--dx)));transition:transform .25s ease}
+.car-track.drag{transition:none}
+.car-card{--sc:.78;flex:none;width:calc(var(--cw) - 6px);margin:0 3px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;font-weight:400;transform:translateX(calc((var(--s) - var(--k)) * var(--cw))) scale(var(--sc));opacity:.5;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .2s,border-color .2s,box-shadow .2s}
+.car-card.near{--sc:.88;opacity:.8}
+.car-card.d3{--sc:.7;opacity:.35}
+.car-card.far{opacity:0;pointer-events:none}
+.car-card.cur{--sc:1;opacity:1;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.car-card.dup{border-color:#c0392b}
+.car-card .num{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.car-card .cn{max-width:100%;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .char-mini{width:40px;height:48px;flex:none;border:0;border-radius:0;background:none}
-.name-cell .num{font-size:13px;font-weight:700;color:var(--muted);min-width:1.4em;font-variant-numeric:tabular-nums}
-.ttl{flex:none;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 6px;white-space:nowrap}
-.name-in{flex:1;min-width:0;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.age-chip{flex:none;font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap;background:var(--panel)}
+.car-arrow{flex:none;width:36px;height:44px;padding:0;font-size:24px;line-height:1;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.car-hint{margin:2px 0 8px;text-align:center;font-size:12px;color:var(--muted)}
+.car-name{display:flex;align-items:center;gap:8px;max-width:420px;margin:0 auto}
+.name-in{flex:1;min-width:0;font:inherit;font-weight:700;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .name-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.age-chip{flex:none;font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--panel)}
-.pen{flex:none;background:none;color:var(--muted);padding:4px 6px;font-size:15px}
-.pen:hover{color:var(--accent)}
-.name-wrap .dup-warn{padding-left:10px}
-.names-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-top:14px}
-.names-acts .hint{margin-right:auto;font-size:13px;color:var(--muted)}
-.names-acts .go{font-size:16px;padding:11px 22px}
-.names-acts .ghost.go{font-size:15px}
+.car-name .name-in{text-align:center}
+.names-panel .dup-warn{text-align:center;margin-top:4px}
+/* 출전 버튼: 이름 영역과 캔버스 사이 가운데, 길게 */
+.go-row{display:flex;justify-content:center;padding:6px 0}
+.go-row .go{width:min(420px,100%);font-size:17px;padding:13px 22px}
 
 /* 캐릭터 꾸미기 창: 왼쪽 인벤토리(장비 칸이 캐릭터를 둘러쌈) + 오른쪽 이름·칭호·옷 색·장신구. 바깥을 눌러도 닫히지 않음 */
 .dress-bg{position:fixed;inset:0;background:rgba(8,16,22,.55);display:grid;place-items:center;padding:16px;z-index:20;animation:fade .15s ease-out}
@@ -195,9 +204,6 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 :root[data-theme="dark"] .dress .pro{color:#62d99f}
 :root[data-theme="dark"] .dress .con{color:#ff8a70}
 @media (max-width:720px){
-  .names{--cols:1!important}
-  .names-acts .hint{flex-basis:100%}
-  .names-acts button{flex:1}
   .dress-foot{position:sticky;bottom:0;z-index:2;background:var(--panel);padding:8px 0 4px;border-top:1px solid var(--line)}
   .dress-foot button{min-height:44px;padding:8px 10px}
   .namerow .seg button{min-height:44px;padding:7px 8px}
@@ -370,15 +376,24 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
 @media (min-width:1600px){.wrap{max-width:1200px}}
 @media (max-width:720px){
   .setup{grid-template-columns:1fr}
-  .count-panel{flex-direction:row;flex-wrap:wrap;justify-content:space-between;text-align:left}
-  .count-panel .eyebrow{width:100%}
-  .count-big{margin:0}
-  .count-big strong{font-size:40px}
-  .note{display:none}
   .rules{grid-template-columns:1fr 1fr}
-  .rules .field:nth-child(2){grid-column:1/-1}
+  .rules .want-field,.rules .ev-field{grid-column:1/-1}
+  /* 캐러셀: 양옆 2명씩 */
+  .car-track{--cw:min(104px,20cqw)}
+  .car-card.d3{opacity:0;pointer-events:none}
+  /* 휴대폰 세로: 참가 인원 칸은 숨기고 경기 설정 안(모드 옆·결과산출 아래)에 작게 */
+  .count-panel{display:none}
+  .rules .mob{display:flex}
+  /* 순서: [인원 | 모드] → 랜덤 이벤트 → 결과산출 → 맵 */
+  .rules .count-field{order:-2}
+  .rules>.field:first-child,.rules .ev-field{order:-1}
+  .ev-field{flex-direction:row;align-items:center;justify-content:center;gap:8px}
+  .ev-field .label{color:var(--muted)}
+  .count-mini{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .count-mini b{font-size:18px;font-variant-numeric:tabular-nums}
+  .count-mini button.sq{width:40px;height:36px;font-size:18px}
+  .count-field .label small{font-weight:400;color:var(--muted)}
   .rules .seg.chips button{flex-basis:30%;padding:8px 6px;font-size:13px}
-  .count-ev{flex:0 0 100%;flex-direction:row;justify-content:space-between;margin-top:8px;padding-top:8px}
   .top h1{font-size:26px}
   .tagline{text-wrap:balance;word-break:keep-all}
   .stage-start{font-size:18px;padding:10px 24px}
