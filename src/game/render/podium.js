@@ -9,6 +9,8 @@ const OFF = 1.2, LT = OFF + 2.4;
 // 시상식 색종이: 2.9+OFF초가 넘으면 매 프레임 3장씩 떨어뜨림
 export function podiumStep(dt) {
   if (G.snapT > 0) G.snapT -= dt;
+  // 순위표가 덮는 동안 그림 영역을 0.2초쯤에 걸쳐 왼쪽 64%로(녹화·내보내기 중엔 가운데 그대로)
+  G.podK = lerp(G.podK || 0, G.podPanel && !G.rec && !G.exporting ? 1 : 0, Math.min(1, dt * 10));
   if (G.pt > 2.9 + OFF) for (let k = 0; k < 3; k++) G.conf.push({
     x: VR(0, G.W),
     y: -10,
@@ -44,13 +46,15 @@ export function spotlight(cx, cy, rad, a) {
   if (a <= 0) return;
   const e = 1 - (1 - a) * (1 - a);
   // 배경 복사본 캔버스(처음 한 번만 만들고 재사용)
+  // 크기는 캔버스 전체(순위표 때문에 시상식 그림 영역 G.W가 좁아져도 어둡게 덮는 막은 전체 폭)
+  const cw = G.cv.width;
   if (!G.sp) G.sp = document.createElement('canvas');
-  if (G.sp.width !== G.W || G.sp.height !== G.H) {
-    G.sp.width = G.W;
+  if (G.sp.width !== cw || G.sp.height !== G.H) {
+    G.sp.width = cw;
     G.sp.height = G.H;
   }
   const s = G.sp.getContext('2d');
-  s.clearRect(0, 0, G.W, G.H);
+  s.clearRect(0, 0, cw, G.H);
   s.drawImage(G.cv, 0, 0);
   // 전체 화면을 흑백·어둡게 깔아 두고, 세기 e만큼 보이게 함
   G.ctx.save();
@@ -61,7 +65,7 @@ export function spotlight(cx, cy, rad, a) {
     G.ctx.filter = 'none';
   } else {
     G.ctx.fillStyle = 'rgba(0,0,0,.6)';
-    G.ctx.fillRect(0, 0, G.W, G.H);
+    G.ctx.fillRect(0, 0, cw, G.H);
   }
   G.ctx.restore();
   // 원 안 확대 배율(켜질 때 커졌다 조금 줄어듦)
@@ -137,6 +141,17 @@ export function drawPodium() {
   g.addColorStop(1, '#6f86c9');
   G.ctx.fillStyle = g;
   G.ctx.fillRect(0, 0, G.W, G.H);
+  // 순위표가 오른쪽을 덮으면 시상식 그림 영역을 왼쪽으로 좁힘(G.W를 잠시 바꿔 아래 배치가 모두 따라옴). 배경은 전체 폭
+  const W0 = G.W;
+  G.W = Math.round(lerp(W0, W0 * .64, G.podK || 0));
+  try {
+    podiumScene(W0);
+  } finally {
+    G.W = W0;
+  }
+}
+// 시상식 그림(배경 하늘 위): 빛줄기·바닥·제목·시상대·꼴찌·N등·색종이·응원단·조명·말풍선·강조. W0은 원래 캔버스 폭
+function podiumScene(W0) {
   // 뒤쪽 빛줄기 세 개(반투명, 가운데가 더 넓음)
   G.ctx.fillStyle = 'rgba(255,255,255,.07)';
   for (const lx of [G.W / 4, G.W / 2, G.W * .75]) {
@@ -152,7 +167,7 @@ export function drawPodium() {
   }
   // 바닥 띠
   G.ctx.fillStyle = '#3b2f3f';
-  G.ctx.fillRect(0, 360, G.W, G.H - 360);
+  G.ctx.fillRect(0, 360, W0, G.H - 360);
   // 제목 '시상식'
   G.ctx.textAlign = 'center';
   G.ctx.fillStyle = '#fff';
@@ -199,12 +214,12 @@ export function drawPodium() {
     G.ctx.save();
     G.ctx.translate(sl.x, top + off);
     G.ctx.scale(lerp(1.15, 1, sq), lerp(.75, 1, sq));
-    drawPerson(0, 0, r, {
+    glowIf(r, () => drawPerson(0, 0, r, {
       win: k === 0 && a > .7,
       swagger: r.age === 'r' && a > .7,
       cheer: a > .7 && k !== 0,
       run: false
-    });
+    }));
     G.ctx.restore();
     // 등장 뒤 이름표를 머리 위에 띄움
     if (a > .7) {
@@ -257,12 +272,12 @@ export function drawPodium() {
       G.ctx.fill();
     }
     // 꼴찌 캐릭터: 걷는 중이면 걸음, 멈추면 우는 자세
-    drawPerson(x, fy, r, {
+    glowIf(r, () => drawPerson(x, fy, r, {
       run: walk,
       ph: G.pt * 14,
       cry: true,
       sad: !walk
-    });
+    }));
     // 꼴찌: 이름표 '이름(꼴등)' + 말풍선(조명 효과 위에 그리도록 위치만 기억)
     if (!walk) {
       const lb = r.name;
@@ -314,7 +329,7 @@ export function drawPodium() {
     G.ctx.save();
     G.ctx.translate(x, 0);
     G.ctx.scale(walk ? -1 : 1, 1);
-    drawPerson(0, fy, r, { run: walk, ph: G.pt * 14, cheer: !walk });
+    glowIf(r, () => drawPerson(0, fy, r, { run: walk, ph: G.pt * 14, cheer: !walk }));
     G.ctx.restore();
     if (!walk) {
       G.ctx.textAlign = 'center';
@@ -381,7 +396,7 @@ function cheerCrowd() {
     // 가운데보다 오른쪽(3위 쪽) 사람은 왼쪽(시상대 쪽)을 바라봄
     G.ctx.scale(sp.x > G.W / 2 ? -sc : sc, sc);
     // 걸어오는 동안은 걷기, 도착하면 박자가 서로 다른 환호
-    drawPerson(0, 0, sp.r, a < 1 ? { run: true, ph: G.pt * 14 } : { cheer: true, ph: G.pt * 8 + sp.k * 1.7 });
+    glowIf(sp.r, () => drawPerson(0, 0, sp.r, a < 1 ? { run: true, ph: G.pt * 14 } : { cheer: true, ph: G.pt * 8 + sp.k * 1.7 }));
     G.ctx.restore();
   }
 }
@@ -437,9 +452,18 @@ function pressCams() {
     c.fillRect(0, 0, G.W, G.H);
   }
 }
-// 최종 순위에서 고른 사람 강조(3초): 시상식에 서 있으면 머리 위 화살표, 아니면 가운데 위에 작은 카드
+// 최종 순위에서 가리키거나(G.podHover) 고른(G.podFocus, 3초) 사람이면 둘레에 노란 빛 외곽선을 둘러 그림
+function glowIf(r, draw) {
+  const k = G.fin.indexOf(r) + 1, f = G.podFocus,
+    on = k > 0 && (G.podHover === k || !!f && f.rank === k && G.pt - f.t <= 3);
+  if (on) G.ctx.filter = 'drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 3px #ffd84a)';
+  draw();
+  if (on) G.ctx.filter = 'none';
+}
+// 최종 순위에서 가리키거나 고른 사람 강조: 시상식에 서 있으면 머리 위 화살표, 아니면 가운데 위에 작은 카드.
+// 가리키는 동안은 계속, 고른 사람은 3초
 function podiumFocusMark() {
-  const f = G.podFocus;
+  const f = G.podHover ? { rank: G.podHover, t: G.pt - .5 } : G.podFocus;
   if (!f || G.pt - f.t > 3) return;
   const r = G.fin[f.rank - 1];
   if (!r) return;
