@@ -136,9 +136,22 @@ function RulesPanel({ v, game }) {
           <span className="label">모드</span>
           <Seg label="모드" value={v.mode} options={MODES} onChange={(m) => game().setMode(m)} />
         </div>
-        <div className="field">
+        {/* 휴대폰 세로: 참가 인원 칸 대신 모드 옆 빈자리에 작은 인원 조절, 결과산출 아래 랜덤 이벤트 */}
+        <div className="field mob count-field">
+          <span className="label">인원 <small>2~20명</small></span>
+          <div className="count-mini">
+            <button type="button" className="sq" aria-label="인원 줄이기" disabled={v.n <= 2} onClick={() => game().setN(v.n - 1)}>−</button>
+            <b aria-live="polite">{v.n}명</b>
+            <button type="button" className="sq" aria-label="인원 늘리기" disabled={v.n >= 20} onClick={() => game().setN(v.n + 1)}>+</button>
+          </div>
+        </div>
+        <div className="field want-field">
           <span className="label">결과산출</span>
           <WantPick v={v} game={game} />
+        </div>
+        <div className="field mob ev-field">
+          <span className="label">랜덤 이벤트</span>
+          <Switch label="랜덤 이벤트" on={v.events} onChange={(b) => game().setEvents(b)} />
         </div>
         <div className="field map-field">
           <div className="map-head">
@@ -222,48 +235,83 @@ function useNameSetter(v, game) {
   };
 }
 
-// 경기 설정 아래: 참가자 이름을 한눈에 쓰고, 원하면 꾸미기 창으로. 시작은 여기서 바로
-function NamesPanel({ v, game, onDress, onStart }) {
+// 경기 설정 아래: 참가자 캐러셀. 카드는 레인 순서로 놓여 자리 섞기를 하면 새 자리로 미끄러져 섞임.
+// 가운데(선택된 사람) 양옆 3명씩(휴대폰 세로는 2명), 끄는 동안엔 가운데에 올 사람을 미리 강조. 옆 사람을 누르면 넘기고,
+// 선택된 사람을 누르면 꾸미기 창. 이름은 아래 입력칸 하나로 선택된 사람 것을 고침
+function NamesPanel({ v, game, onDress }) {
   const [warn, setWarn] = useState({});
-  const [hover, setHover] = useState(-1);
-  const refs = useRef([]);
+  const [cur, setCur] = useState(0);
+  const [dx, setDx] = useState(0);
+  const drag = useRef(null), dragEnd = useRef(0);
+  const inRef = useRef(null);
   const setName = useNameSetter(v, game);
   const shuffled = v.lanes.some((s, k) => s !== k);
+  // i: 선택된 사람, si: 그 사람의 자리(레인 순서). ord[자리] = 그 자리의 사람
+  const i = Math.min(cur, v.n - 1), si = v.lanes[i];
+  const ord = [];
+  for (let k = 0; k < v.n; k++) ord[v.lanes[k]] = k;
+  const clamp = (s) => Math.max(0, Math.min(v.n - 1, s));
+  const goSlot = (s) => setCur(ord[clamp(s)]);
+  // 끄는 중이면 놓았을 때 가운데에 올 자리(미리 강조)
+  const pv = dx && drag.current ? clamp(si - Math.round(dx / drag.current.w)) : si;
+  // 아래 입력칸도 끄는 동안엔 미리 강조된 사람 이름을 보여 줌(놓으면 그 사람이 선택됨)
+  const pk = ord[pv];
+  // 끌기: 6px 넘게 움직이면 끌기로 보고, 놓을 때 카드 폭만큼 움직인 수대로 넘김
+  const down = (e) => { drag.current = { x: e.clientX, w: e.currentTarget.querySelector('.car-card').offsetWidth + 6, on: false }; };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const m = e.clientX - d.x;
+    if (!d.on && Math.abs(m) > 6) { d.on = true; e.currentTarget.setPointerCapture(e.pointerId); }
+    if (d.on) setDx(m);
+  };
+  const up = (e) => {
+    const d = drag.current;
+    if (!d || !d.on) { drag.current = null; return; }
+    goSlot(si - Math.round((e.clientX - d.x) / d.w));
+    drag.current = null;
+    setDx(0);
+    // 끌기가 끝난 직후의 click은 카드 누름으로 치지 않음
+    dragEnd.current = performance.now();
+  };
+  const pick = (k) => { if (performance.now() - dragEnd.current < 250) return; if (k === i) onDress(k); else setCur(k); };
   return (
     <section className="panel names-panel" aria-labelledby="names-h">
       <div className="names-head">
         <h2 id="names-h" className="eyebrow">참가자 이름</h2>
         <div className="names-tools">
-          <button type="button" className="ghost" onClick={() => game().shuffleLanes()}>🔀 자리 섞기</button>
           {shuffled && <button type="button" className="ghost" onClick={() => game().resetLanes()}>원래 자리</button>}
+          <button type="button" className="ghost" onClick={() => game().shuffleLanes()}>🔀 자리 섞기</button>
         </div>
       </div>
-      <div className="names" style={{ '--cols': v.n <= 6 ? 2 : 3 }}>
-        {Array.from({ length: v.n }, (_, i) => {
-          const c = v.cfg[i];
-          return (
-            <div className="name-wrap" key={i}>
-              <div className={'name-cell' + (warn[i] ? ' dup' : '')} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}>
-                <CharCanvas i={i} hover={hover === i} />
-                <span className="num" title={`${v.lanes[i] + 1}레인`}>{i + 1}</span>
-                {c.title && <span className="ttl">{c.title}</span>}
-                <NameInput c={c} label={`${i + 1}번 이름`} hint={i < v.n - 1 ? 'next' : 'done'} inputRef={(el) => { refs.current[i] = el; }}
-                  onSet={(t) => setWarn((w) => ({ ...w, [i]: setName(i, t) }))}
-                  onLeave={() => setWarn((w) => ({ ...w, [i]: '' }))}
-                  onEnter={() => { const nx = refs.current[i + 1]; if (nx) { nx.focus(); nx.select(); } else refs.current[i]?.blur(); }} />
-                <span className="age-chip">{AGE_NAME[c.age]}</span>
-                <button type="button" className="pen" aria-label={`${i + 1}번 꾸미기`} title="이 사람 꾸미기" onClick={() => onDress(i)}>✎</button>
-              </div>
-              {warn[i] && <p className="dup-warn" role="alert">{warn[i]}</p>}
-            </div>
-          );
-        })}
+      <div className="car">
+        <button type="button" className="car-arrow" aria-label="이전 사람" disabled={si === 0} onClick={() => goSlot(si - 1)}>‹</button>
+        <div className="car-view" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <div className={'car-track' + (dx ? ' drag' : '')} style={{ '--i': si, '--dx': dx + 'px' }}>
+            {Array.from({ length: v.n }, (_, k) => {
+              const o = v.cfg[k], s = v.lanes[k], dist = Math.abs(s - pv);
+              return (
+                <button type="button" key={k} className={'car-card' + (dist === 0 ? ' cur' : dist === 1 ? ' near' : dist === 3 ? ' d3' : dist > 3 ? ' far' : '') + (warn[k] ? ' dup' : '')}
+                  style={{ '--k': k, '--s': s }} aria-label={k === i ? `${o.name} 꾸미기` : o.name} title={`${s + 1}레인`} onClick={() => pick(k)}>
+                  <span className="num">{k + 1}</span>
+                  <CharCanvas i={k} hover={false} />
+                  <span className="cn">{o.name}</span>
+                  <span className="age-chip">{AGE_NAME[o.age]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <button type="button" className="car-arrow" aria-label="다음 사람" disabled={si === v.n - 1} onClick={() => goSlot(si + 1)}>›</button>
       </div>
-      <div className="names-acts">
-        <span className="hint">꾸미지 않으면 지금 모습으로 달려요</span>
-        <button type="button" className="ghost go" onClick={() => onDress(0)}>옷·종류 꾸미기</button>
-        <button type="button" className="go" onClick={onStart}>▶ 그냥 출전</button>
+      <p className="car-hint">선택된 캐릭터를 누르면 꾸미기 창이 열려요</p>
+      <div className="car-name">
+        <NameInput key={pk} c={v.cfg[pk]} label={`${pk + 1}번 이름`} hint={si < v.n - 1 ? 'next' : 'done'} inputRef={(el) => { inRef.current = el; }}
+          onSet={(t) => setWarn((w) => ({ ...w, [i]: setName(i, t) }))}
+          onLeave={() => setWarn((w) => ({ ...w, [i]: '' }))}
+          onEnter={() => { if (si < v.n - 1) { goSlot(si + 1); setTimeout(() => { inRef.current?.focus(); inRef.current?.select(); }); } else inRef.current?.blur(); }} />
       </div>
+      {warn[i] && <p className="dup-warn" role="alert">{warn[i]}</p>}
     </section>
   );
 }
@@ -721,7 +769,9 @@ export default function App() {
             <CountPanel v={v} game={game} />
             <RulesPanel v={v} game={game} />
           </div>
-          <NamesPanel v={v} game={game} onDress={setDressing} onStart={onStart} />
+          <NamesPanel v={v} game={game} onDress={setDressing} />
+          {/* 출전: 이름 영역과 캔버스 사이 가운데 */}
+          <div className="go-row"><button type="button" className="go" onClick={onStart}>▶ 그냥 출전</button></div>
         </>
       )}
       {/* 경기 중·후: 조작 막대 */}
