@@ -143,7 +143,7 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .stagebox .seg.kinds button.on{background:var(--accent);color:var(--onaccent);box-shadow:0 2px 6px rgba(31,111,178,.35)}
 .bigwrap{flex:1;min-height:200px;width:100%;max-width:200px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;position:relative}
 /* 꾸미기 창 말풍선: 캐릭터 머리 위 */
-.say{position:absolute;left:50%;top:8%;transform:translateX(-50%);margin:0;max-width:92%;width:max-content;background:#fff;color:#1e2b33;font-size:12.5px;font-weight:700;line-height:1.35;text-align:center;padding:5px 9px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:fade .15s ease-out;pointer-events:none}
+.say{position:absolute;left:50%;top:8%;transform:translateX(-50%);margin:0;max-width:92%;width:max-content;background:#fff;color:#1e2b33;font-size:12.5px;font-weight:700;line-height:1.35;text-align:center;padding:5px 9px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.25);animation:fade .15s ease-out,fade .4s ease-in 2.4s reverse forwards;pointer-events:none}
 .say::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#fff}
 .ev-btn{font-size:12px;padding:4px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .ev-btn:hover{border-color:var(--accent)}
@@ -162,6 +162,17 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 .tile{min-width:76px;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
 .tile.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .ttls .tile{min-width:0;padding:5px 9px;font-size:12.5px}
+/* 칭호: 추가 버튼·고른 칭호는 가운데, 펼친 목록은 두 줄 격자 */
+.tpick{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ttl-add{border-style:dashed}
+.ttl-x{color:#e5484d;margin-left:8px;font-weight:700}
+.tpick{position:relative}
+/* 펼친 목록은 아래 내용을 밀지 않고 버튼 아래에 떠서 덮음(창 높이가 그대로라 스크롤이 안 생김) */
+.tiles.ttls{position:absolute;top:100%;left:0;right:0;z-index:5;margin-top:6px;padding:8px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+/* 목록이 떠 있는 동안 그 아래 장비 칸·장신구는 흐리게(덮인 층이라는 표시) */
+.dress-body:has(.ttls) :is(.slot,.acc){opacity:.3;transition:opacity .15s}
+.ttl-hint{grid-column:1/-1;text-align:center;font-size:12px;color:var(--muted)}
+.ttls .tile.ttl-in{width:100%;font-size:16px;text-align:center}
 .dots{display:flex;flex-wrap:wrap;gap:6px}
 .dots button{position:relative;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line),inset 0 0 0 1px rgba(0,0,0,.18)}
 .dots button.on{border-color:var(--ink)}
@@ -187,26 +198,113 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
   .names{--cols:1!important}
   .names-acts .hint{flex-basis:100%}
   .names-acts button{flex:1}
-  .dress-bg{padding:0;place-items:end stretch}
-  .dress{max-height:94dvh;border-radius:16px 16px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));gap:10px}
   .dress-foot{position:sticky;bottom:0;z-index:2;background:var(--panel);padding:8px 0 4px;border-top:1px solid var(--line)}
   .dress-foot button{min-height:44px;padding:8px 10px}
   .namerow .seg button{min-height:44px;padding:7px 8px}
   .dress .x{width:44px;height:44px;flex:none}
   .stagebox .seg.kinds button{min-height:44px;padding:5px 2px;font-size:12px}
-  .stagebox>.seg:not(.kinds) button{min-height:44px;padding:7px 8px}
-  .ev-btn{min-height:44px;padding:8px 12px}
   .ttls .tile,.tiles .tile{min-height:44px;padding:8px 10px}
-  .dots{gap:8px}
-  .dots button{width:44px;height:44px;flex:none}
-  .dress-body{grid-template-columns:1fr}
-  .bigwrap{flex:none;aspect-ratio:3/4;max-width:180px;min-height:0}
-  .kdesc{display:grid}
   .kline{display:none}
   .kline.evline{display:flex;flex-wrap:wrap}
 }
 @media (min-width:721px){.dress-foot{position:sticky;bottom:0;z-index:2;background:var(--panel);padding:8px 0 4px;border-top:1px solid var(--line)}}
 @media (max-height:820px) and (min-width:721px){.dress{max-height:calc(100dvh - 24px);padding:10px;gap:10px}.dress-body{gap:12px}.inv{padding:8px}}
+/* 좁은 화면 꾸미기 창 공통(휴대폰 세로·가로, 태블릿 세로): 스크롤 없이 한 화면에서 바꾸기 */
+@media (max-width:720px) and (orientation:portrait),(max-width:720px) and (min-height:521px),(orientation:portrait) and (max-width:1100px) and (pointer:coarse),(orientation:landscape) and (max-height:520px),(orientation:landscape) and (pointer:coarse) and (max-width:1366px){
+  /* 바깥 화면은 더 어둡게 흐려서 꾸미기 창과 구분 */
+  .dress-bg{place-items:center;background:rgba(8,16,22,.7);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .dress{max-height:100%;padding:8px 12px;gap:8px}
+  .dress-head h2{font-size:19px;flex:none}
+  .dress-head .who{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv,.stagebox,.info,.slots,.bigwrap{display:contents}
+  .stagebox .seg.kinds{width:auto}
+  .stagebox .seg.kinds button{min-height:34px;padding:3px 2px;font-size:12px}
+  /* 말풍선은 종류 설명 자리에 잠깐(떠 있는 동안 설명은 숨김) */
+  .say{position:static;justify-self:center;transform:none;max-width:100%;font-size:12px}
+  .dress-body:has(.say) .kdesc{visibility:hidden}
+  .say::after{display:none}
+  .stagebox>.seg:not(.kinds),.ev-btn,.kline,.acc .hint,.info>.label:first-child,.info>.label:has(+.dots),.info>.dress-legend{display:none}
+  /* 색 동그라미는 칸을 나눠 채우되 태블릿처럼 넓어도 40px까지만 */
+  .dots{display:grid;grid-template-columns:repeat(10,minmax(0,40px));gap:4px}
+  .dots button{width:auto;height:auto;aspect-ratio:1}
+  /* 종류 설명: 한 줄로 오른쪽에서 왼쪽으로 천천히 흐름(반복) */
+  .kdesc{display:block;overflow:hidden;white-space:nowrap;margin:0;border:0;padding:0;font-size:12.5px}
+  .kd-run{display:inline-flex;gap:6px;padding-left:100%;animation:kd-run 16s linear infinite}
+  .kd-run .t{margin-right:12px}
+  .dup-warn{z-index:1;background:var(--panel2)}
+  .ttls .tile{padding:8px 2px;font-size:12px}
+  .slot small{font-size:12px}
+  .info .label small{font-size:12px}
+  .slot{transition:background .15s,border-color .15s}
+  .slot.sel{background:var(--accent-soft)}
+  .slot.has:not(.sel){border-color:var(--line)}
+  .acc{align-self:stretch;padding:0 0 0 8px;border-left:1px solid var(--line);gap:6px}
+  .acc .tiles{gap:4px}
+  /* 옵션 없이 색만 있으면 제목은 위, 색은 남은 높이의 가운데 */
+  .acc:not(:has(.tiles)) .dots{margin-block:auto}
+  .acc .dots{grid-template-columns:repeat(4,minmax(0,38px))}
+  .acc .tiles+.dots{border-top:1px dashed var(--line);padding-top:8px}
+}
+/* 세로(휴대폰·태블릿): 위 캐릭터 영역(종류 → 캐릭터 | 이름·옷 색 → 흐르는 설명), 아래 칭호 → 장비 칸 1열 | 고른 장신구 */
+@media (max-width:720px) and (orientation:portrait),(max-width:720px) and (min-height:521px),(orientation:portrait) and (max-width:1100px) and (pointer:coarse){
+  .dress-bg{padding:calc(24px + env(safe-area-inset-top,0px)) 8px calc(24px + env(safe-area-inset-bottom,0px))}
+  /* 열: 캐릭터 | (장비 칸 = 앞 두 열, 약 3할) | 나머지 */
+  .dress-body{flex:1 0 auto;grid-template-columns:52px minmax(0,calc(30% - 60px)) minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr repeat(5,auto) 1fr;gap:8px;align-items:center}
+  .dress-body::before{content:"";grid-area:1/1/5/-1;align-self:stretch;margin:-6px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
+  .stagebox .seg.kinds{grid-area:1/1/2/-1;margin:0 20px}
+  .char-big{grid-area:2/1/4/2;justify-self:center;
+    /* 그림 배율 = 레이스 캔버스 배율(표시 폭/560). paintChar 큰 그림은 폭의 4/3을 95로 나눈 배율. shortcut: 캔버스 표시 폭을 화면 폭-34px로 가정(태블릿은 48px로 제한), 여백이 바뀌면 같이 고칠 것 */
+    width:min(calc((100vw - 34px) * .1272),48px);height:min(calc((100vw - 34px) * .24),90px)}
+  .say,.kdesc,.dup-warn{grid-area:4/1/5/-1}
+  .namerow{grid-area:2/2/3/-1}
+  .info>.dots{grid-area:3/2/4/-1}
+  .info>.label:has(+.tpick){grid-area:5/1/6/-1;margin-top:10px}
+  .tpick{grid-area:6/1/7/-1}
+  .sep{grid-area:7/1/8/-1;margin:6px 0}
+  .dress-body::after{content:"";grid-area:8/1/9/3}
+  .dress-foot{margin-top:6px}
+  /* 장비 칸: 사이드바 메뉴처럼 왼쪽에 한 줄씩(아이콘 | 이름·값). 오른쪽은 구분선 너머 고른 장신구 */
+  .slot{grid-column:1/3;width:auto;height:auto;display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;align-content:center;justify-items:start;column-gap:4px;padding:4px 8px;text-align:left;font-size:12px}
+  .slot b{grid-row:1/3;justify-self:center;font-size:18px}
+  .acc{grid-column:3;grid-row:8/-1}
+}
+/* 가로(휴대폰·태블릿): 머리줄 아래 왼쪽 = 종류 → 캐릭터 | 이름·옷 색 → 흐르는 설명 → 이전·완료·다음, 오른쪽 = 칭호 → 장비 칸 한 줄 → 고른 장신구 */
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (pointer:coarse) and (max-width:1366px){
+  .dress-bg{padding:6px calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px))}
+  .dress{width:min(900px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;column-gap:24px;row-gap:6px}
+  .dress-head{grid-column:1/-1}
+  .dress-head h2{font-size:17px}
+  .dress .x{width:34px;height:34px}
+  /* 열: 캐릭터 | 이름·옷 색 | 빈 칸(오른쪽과의 간격) | 장비 칸 5개 */
+  .dress-body{grid-column:1/-1;grid-row:2;grid-template-columns:64px minmax(0,1fr) 8px repeat(5,minmax(0,.2fr));grid-template-rows:auto 1fr auto auto auto 1fr 40px;gap:8px;align-items:center}
+  /* 줄: 종류 | 위 여백(1fr) | 이름 | 옷 색 | 설명 | 아래 여백(1fr) | 버튼 줄. 두 1fr은 같은 크기라 왼쪽 묶음이 세로 가운데.
+     오른쪽 장비 칸은 위 여백·이름 줄, 장신구는 옷 색 줄부터 끝까지에 걸쳐 놓아 여백이 생기지 않게 */
+  /* 캐릭터 영역 상자는 아래 버튼 줄 바로 위까지 */
+  .dress-body::before{content:"";grid-area:1/1/7/3;align-self:stretch;margin:-6px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
+  .dress-body::after{content:"";grid-area:2/3/4/4}
+  .stagebox .seg.kinds{grid-area:1/1/2/3}
+  .char-big{grid-area:3/1/5/2;justify-self:center;
+    /* 그림 배율 = 레이스 캔버스 배율(표시 폭/960). shortcut: 캔버스 표시 폭을 화면 폭-34px로 가정 */
+    width:min(calc((100vw - 34px) * .0742),62px);height:min(calc((100vw - 34px) * .14),116px)}
+  .say,.kdesc,.dup-warn{grid-area:5/1/6/3}
+  .namerow{grid-area:3/2/4/3}
+  .info>.dots{grid-area:4/2/5/3}
+  /* 오른쪽: 맨 윗줄에 칭호 제목 | 칭호 버튼, 그 아래 장비 칸, 그 아래 장신구 */
+  .info>.label:has(+.tpick){grid-area:1/4/2/6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tpick{grid-area:1/6/2/-1}
+  .tiles.ttls{left:auto;width:340px}
+  .sep{display:none}
+  .slot{grid-row:2/4;width:auto;height:auto;padding:4px 2px}
+  .acc{grid-area:4/4/-1/-1;padding:6px 0 0;gap:4px;border-left:0;border-top:1px solid var(--line)}
+  .acc .dots{grid-template-columns:repeat(8,minmax(0,32px))}
+  /* 아래 버튼 줄은 왼쪽 칸 맨 아래(흐르는 설명 아래 빈 자리)에 겹쳐 둠 */
+  .dress-foot{grid-column:1;grid-row:2;align-self:end;position:static;margin:0;padding:0;border:0;background:none;flex-wrap:nowrap}
+  .dress-foot button{min-height:40px;padding:6px 10px;font-size:14px}
+  /* 가로는 높이가 빠듯해 휴대폰용 44px 대신 38px */
+  .tiles .tile,.namerow .seg button{min-height:38px;padding-block:6px}
+  /* "착용하면 색을 고를 수 있어요"는 색 위 ✕로 충분해 가로에선 숨김 */
+  .acc .dress-legend{display:none}
+}
 
 /* 레이스 중 조작 */
 .race-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow)}
@@ -253,6 +351,8 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
 .modal p{margin:0 0 16px;color:var(--muted)}
 .modal-btns{display:flex;justify-content:flex-end;gap:8px}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes kd-run{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.kd-run{animation:none;padding-left:0}}
 
 @media (max-width:900px){
   .rules .seg.chips button{flex-basis:28%}
