@@ -438,4 +438,5 @@ canvas{display:block;width:100%;height:auto;border-radius:var(--radius);border:1
 .guide-dots button{width:9px;height:9px;padding:0;border-radius:50%;background:var(--line)}
 .guide-dots button.on{background:var(--accent);width:22px;border-radius:999px}
 .guide-foot>button{white-space:nowrap}
+.guide-off{align-self:center;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
 @media (max-width:720px){.guide-btn{width:22px;height:22px;font-size:13px}.guide-list{font-size:13px}.guide-shot img{max-height:38vh}.guide-foot>button{padding:8px 12px;font-size:14px}.guide-dots{gap:4px}.guide-dots button{width:7px;height:7px}.guide-dots button.on{width:16px}}
