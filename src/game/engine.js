@@ -248,7 +248,8 @@ export function setCfg(i, p) {
   }
   if (p.age !== undefined && p.age !== c.age) {
     // 새 종류가 못 고르는 칭호면 기본값으로(로봇은 '메카', 사람은 없음)
-    if (!titleOpts(p.age).includes(title)) title = p.age === 'r' ? '메카' : '';
+    // 직접 쓴 칭호(어느 목록에도 없는 것)는 종류를 바꿔도 유지
+    if (Object.values(TITLES).flat().includes(title) && !titleOpts(p.age).includes(title)) title = p.age === 'r' ? '메카' : '';
     else if (p.age === 'r' && !title) title = '메카';
     // 로봇에서 사람으로 돌아올 때(이름을 안 고쳤으면): 이름에 맞는 성별로
     if (c.age === 'r' && p.age !== 'r' && !c.edited) {

@@ -293,10 +293,15 @@ function DressModal({ v, game, i, setI, onClose }) {
   const [slotT, setSlotT] = useState(null);
   const [pose, setPose] = useState('idle');
   const [warn, setWarn] = useState('');
+  // 칭호 목록 펼침, 직접 쓰기 입력 중
+  const [tOpen, setTOpen] = useState(false);
+  const [tEdit, setTEdit] = useState(false);
+  // 칭호 기본값(로봇은 메카)과 고를 수 있는 목록(기본값 제외)
+  const tDef = robot ? '메카' : '', tList = titleOpts(c.age).filter((t) => t && t !== tDef);
   // 말풍선(이 창의 캐릭터 위에만). 떠 있는 동안 새 말은 force일 때만
   const [bubble, setBubble] = useState(null);
-  const say = (mood, force) => setBubble((b) => (b && !force && performance.now() - b.t < 2200 ? b : { text: game().say(i, mood), t: performance.now() }));
-  useEffect(() => { if (!bubble) return; const t = setTimeout(() => setBubble(null), 2200); return () => clearTimeout(t); }, [bubble]);
+  const say = (mood, force) => setBubble((b) => (b && !force && performance.now() - b.t < 2800 ? b : { text: game().say(i, mood), t: performance.now() }));
+  useEffect(() => { if (!bubble) return; const t = setTimeout(() => setBubble(null), 2800); return () => clearTimeout(t); }, [bubble]);
   // 랜덤 이벤트 미리보기: 누를 때마다 이 종류에 생길 수 있는 이벤트를 차례로
   const [evp, setEvp] = useState(null);
   const evList = [...eventPool(c.age, 0), ...eventPool(c.age, 1)];
@@ -341,7 +346,7 @@ function DressModal({ v, game, i, setI, onClose }) {
     opts = sel.wear ? [['', '없음'], ['on', '착용']] : sel.opts,
     ck = accColorKey(sel), con = accColorOn(sel, c), pal = sel.pal || PALETTE;
   // 이전·다음 사람으로 이동하면서 경고 문구와 선택을 초기화
-  const go = (d) => { setWarn(''); setSlotT(null); setI(i + d); };
+  const go = (d) => { setWarn(''); setSlotT(null); setTOpen(false); setTEdit(false); setI(i + d); };
   // 꾸미기 창 본문: 왼쪽 장비와 캐릭터, 오른쪽 이름·칭호·옷 색·장신구, 아래 이동 버튼
   return (
     <div className="dress-bg">
@@ -357,7 +362,7 @@ function DressModal({ v, game, i, setI, onClose }) {
             <div className="slots">{L[0].map(slot)}</div>
             <div className="stagebox">
               <Seg small className="kinds" label={`${i + 1}번 종류`} value={c.age} options={AGES} onChange={(a) => { set({ age: a }, 'mood'); setEvp(null); }} />
-              <div className="bigwrap">
+              <div className="bigwrap" onClick={() => say('mood', true)}>
                 <CharCanvas i={i} big pose={pose} ev={evp} />
                 {bubble && <p className="say" key={bubble.t}>{bubble.text}</p>}
               </div>
@@ -365,7 +370,7 @@ function DressModal({ v, game, i, setI, onClose }) {
               <button type="button" className="ev-btn" onClick={() => { evK.current += 7; const e = evList[evK.current % evList.length]; setBubble(null); setEvp({ id: e.id, t0: performance.now() }); }}>🎲 랜덤 이벤트 보기</button>
             </div>
             <div className="slots">{L[1].map(slot)}</div>
-            <dl className="kdesc"><dd className="t">{AGE_DESC[c.age]}</dd><dt className="pro">장점</dt><dd>{AGE_PROS[c.age][0]}</dd><dt className="con">패널티</dt><dd>{AGE_PROS[c.age][1]}</dd></dl>
+            <dl className="kdesc"><div className="kd-run"><dd className="t">{AGE_DESC[c.age]}</dd><dt className="pro">장점</dt><dd>{AGE_PROS[c.age][0]}</dd><dt className="con">패널티</dt><dd>{AGE_PROS[c.age][1]}</dd></div></dl>
           </div>
           {/* 오른쪽: 이름·칭호·옷 색·장신구 */}
           <div className="info">
@@ -377,10 +382,29 @@ function DressModal({ v, game, i, setI, onClose }) {
             </div>
             {warn && <p className="dup-warn" role="alert">{warn}</p>}
             <span className="label">칭호 <small>이름 앞에 붙어요</small></span>
-            <div className="tiles ttls" role="radiogroup" aria-label={`${i + 1}번 칭호`}>
-              {titleOpts(c.age).map((t) => (
-                <button type="button" key={t || 'none'} role="radio" aria-checked={(c.title || '') === t} className={'tile' + ((c.title || '') === t ? ' on' : '')} onClick={() => set({ title: t }, 'name')}>{t || '없음'}</button>
-              ))}
+            {/* 칭호: 기본값(사람 없음·로봇 메카)이면 [+ 칭호 추가]/[메카 ▾](누르면 아래에 두 줄 목록, 마지막 칸은 직접 쓰기),
+                다른 칭호면 [칭호 ✕](누르면 기본값으로) */}
+            <div className="tpick">
+              {c.title && c.title !== tDef ? (
+                <button type="button" className="tile on ttl-cur" aria-label={`칭호 ${c.title} 지우기`} onClick={() => set({ title: tDef }, 'name')}>{c.title}<b className="ttl-x" aria-hidden="true">✕</b></button>
+              ) : (
+                <button type="button" className="tile ttl-add" aria-expanded={tOpen} onClick={() => { setTOpen(!tOpen); setTEdit(false); }}>{tDef ? `${tDef} ▾` : '＋ 칭호 추가'}</button>
+              )}
+              {!(c.title && c.title !== tDef) && tOpen && (
+                <div className="tiles ttls" style={{ '--cols': Math.ceil((tList.length + 1) / 2) }}>
+                  {tList.map((t) => (
+                    <button type="button" key={t} className="tile" onClick={() => { set({ title: t }, 'name'); setTOpen(false); }}>{t}</button>
+                  ))}
+                  {tEdit ? (
+                    <input className="tile ttl-in" maxLength={5} autoFocus aria-label={`${i + 1}번 칭호 직접 쓰기(5자까지)`} placeholder="5자까지" enterKeyHint="done"
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                      onBlur={(e) => { const t = e.target.value.trim(); setTEdit(false); if (t) { set({ title: t }, 'name'); setTOpen(false); } }} />
+                  ) : (
+                    <button type="button" className="tile" onClick={() => setTEdit(true)}>✎ 직접 쓰기</button>
+                  )}
+                  {tEdit && <small className="ttl-hint">5자까지 쓰고 Enter를 누르거나 다른 곳을 누르면 등록돼요</small>}
+                </div>
+              )}
             </div>
             <span className="label">옷 색</span>
             <div className="dots" role="radiogroup" aria-label={`${i + 1}번 옷 색`}>
