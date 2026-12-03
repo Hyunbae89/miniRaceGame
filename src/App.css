@@ -213,7 +213,8 @@ button.sq{width:48px;height:44px;padding:0;font-size:24px;background:var(--panel
 @media (max-width:720px) and (orientation:portrait),(max-width:720px) and (min-height:521px),(orientation:portrait) and (max-width:1100px) and (pointer:coarse),(orientation:landscape) and (max-height:520px),(orientation:landscape) and (pointer:coarse) and (max-width:1366px){
   /* 바깥 화면은 더 어둡게 흐려서 꾸미기 창과 구분 */
   .dress-bg{place-items:center;background:rgba(8,16,22,.7);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-  .dress{max-height:100%;padding:8px 12px;gap:8px}
+  /* 동작 버튼이 없으니 캐릭터가 서기·달리기·환호를 스스로 반복(CharCanvas가 읽음) */
+  .dress{--auto-pose:1;max-height:100%;padding:8px 12px;gap:8px}
   .dress-head h2{font-size:19px;flex:none}
   .dress-head .who{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .inv,.stagebox,.info,.slots,.bigwrap{display:contents}

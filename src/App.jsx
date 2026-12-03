@@ -164,13 +164,15 @@ const miniAnim = {}, bigAnim = {};
 // 이름을 바꾼 시각(작은 그림이 깡충)
 const reactAt = {};
 const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 동작 버튼이 없는 좁은 화면 꾸미기 창(CSS --auto-pose)에서 차례로 보여 줄 동작과 한 동작의 길이(초)
+const AUTO_POSES = ['idle', 'run', 'cheer'], AUTO_SEC = 3.5;
 // 캐릭터 그림을 매 프레임 그리는 캔버스(작은 그림·꾸미기 창의 큰 그림 공용)
 function CharCanvas({ i, big, pose = 'idle', hover = false, ev = null }) {
   const ref = useRef(null);
   const live = useRef({});
   live.current = { pose, hover, ev };
   useEffect(() => {
-    let id;
+    let id, auto = false, chk = 0;
     // 매 프레임 실행: 캔버스 크기를 화면 해상도에 맞춘 뒤 현재 동작으로 그림
     const tick = () => {
       const cv = ref.current;
@@ -182,6 +184,9 @@ function CharCanvas({ i, big, pose = 'idle', hover = false, ev = null }) {
         let st = big ? live.current.pose : (now / 1000 + i * 2.3) % 9 < 1.6 ? ['run', 'jump', 'cheer'][i % 3] : 'idle';
         if (!big && live.current.hover) st = 'run';
         if (!big && reactAt[i] && now - reactAt[i] < 1200) st = 'jump';
+        // 큰 그림: 좁은 화면이면 서기·달리기·환호를 3.5초씩 반복(화면 회전에 맞춰 0.5초마다 다시 확인)
+        if (big && now - chk > 500) { chk = now; auto = getComputedStyle(cv).getPropertyValue('--auto-pose').trim() === '1'; }
+        if (big && auto) st = AUTO_POSES[Math.floor(now / 1000 / AUTO_SEC) % AUTO_POSES.length];
         // 이벤트 미리보기 중이면 진행도 q(0~1)를 구하고, 아니면 2(대기)로 둠
         const e = big && live.current.ev, q = e ? (now - e.t0) / 1000 / EV[e.id].dur : 2;
         paintChar(cv, i, still ? 'idle' : st, big ? bigAnim : miniAnim, big, q <= 1 ? { id: e.id, q } : null);
